@@ -1,7 +1,5 @@
 # Canvas Switcher
 
-<img src="./Canvas_Switcher_ Faster_Canvas_Navigation.png" alt="Canvas Switcher" width="600">
-
 **Navigate Canvas faster.**
 
 Canvas Switcher is a Chrome extension that brings Canvas course navigation into a dedicated side panel, helping students access their course resources without repeatedly navigating through the Canvas interface.
