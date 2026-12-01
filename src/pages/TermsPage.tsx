@@ -1,3 +1,4 @@
+
 interface TermsPageProps {
   isGate: boolean;
   checked: boolean;
@@ -17,7 +18,9 @@ export default function TermsPage({
     <main className="mx-auto w-full max-w-2xl px-5 py-8">
       <div className="mb-6 flex items-start justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-extrabold">Terms of Use &amp; Privacy</h1>
+          <h1 className="text-2xl font-extrabold">
+            Terms of Use &amp; Privacy
+          </h1>
           <p className="mt-1 text-sm text-text-primary">
             Last updated: 1 December 2026
           </p>
@@ -36,52 +39,43 @@ export default function TermsPage({
 
       {isGate && (
         <p className="mb-5 rounded-lg border border-accent/30 bg-surface p-4 text-sm leading-6 text-text-primary">
-          Please review and agree to these terms before using Canvas Switcher.
+          A quick overview of how Canvas Switcher works
+          and how it handles your information.
         </p>
       )}
 
       <div className="space-y-6 rounded-lg border border-border bg-surface p-5 text-sm leading-6 text-text-primary">
         <section>
           <h2 className="mb-2 font-extrabold">
-            1. What information Canvas Switcher accesses
+            1. What Canvas Switcher does
           </h2>
-          <p className="mb-2">
-            Canvas Switcher uses your existing authenticated Canvas session to
-            retrieve and display course-related information, including:
-          </p>
-          <ul className="list-disc space-y-1 pl-5">
-            <li>Course names and codes</li>
-            <li>Announcement titles, messages and dates</li>
-            <li>Assignment names, descriptions, due dates and possible points</li>
-            <li>Module names, item details and links</li>
-          </ul>
-          <p className="mt-2">
-            Canvas Switcher does not ask for or collect your Canvas password.
+          <p>
+            Canvas Switcher helps you access your Canvas courses,
+            assignments, modules and announcements more quickly.
           </p>
         </section>
 
         <section>
           <h2 className="mb-2 font-extrabold">
-            2. How your information is used
+            2. Your Canvas information
           </h2>
           <p>
-            The information accessed by Canvas Switcher is used solely to display
-            your courses and provide navigation to Canvas resources, helping you
-            access learning materials more conveniently.
+            The extension uses your existing Canvas login to
+            display course information. Your Canvas password
+            is never requested or collected.
           </p>
         </section>
 
         <section>
           <h2 className="mb-2 font-extrabold">
-            3. Data storage and sharing
+            3. Your data stays with you
           </h2>
           <p>
-            Course information is retrieved directly from supported Canvas sites
-            and processed within the extension. It is cached in Chrome session
-            storage so the panel can reopen without fetching it again. The cache
-            stays in browser memory for the current Chrome session and is
-            cleared when Chrome closes. It is not sent to the developer or
-            shared with third parties.
+            Your course information is handled within the
+            extension and temporarily saved in your browser
+            session to make it easier to pick up where you left
+            off. It is not sent to the developer or shared
+            with third parties.
           </p>
         </section>
 
@@ -89,85 +83,58 @@ export default function TermsPage({
           <h2 className="mb-2 font-extrabold">
             4. Permissions
           </h2>
-          <p className="mb-2">
-            Canvas Switcher uses browser permissions to provide its features:
-          </p>
-          <ul className="list-disc space-y-2 pl-5">
-            <li>
-              <strong>Tabs:</strong> Allows the extension to identify open Canvas
-              tabs and open selected course resources.
-            </li>
-            <li>
-              <strong>Side Panel:</strong> Displays Canvas Switcher alongside
-              your current browser tab.
-            </li>
-            <li>
-              <strong>Active tab:</strong> Provides temporary access to the
-              current tab when you invoke the extension.
-            </li>
-            <li>
-              <strong>Storage:</strong> Keeps the Canvas cache and interface
-              state in browser session memory so the panel can restore them
-              when reopened.
-            </li>
-            <li>
-              <strong>Site access:</strong> Allows the extension to interact
-              with supported Canvas sites hosted on{" "}
-              <code className="rounded-sm bg-background px-1">
-                *.instructure.com
-              </code>
-              .
-            </li>
-          </ul>
-        </section>
-
-        <section>
-          <h2 className="mb-2 font-extrabold">
-            5. Tracking and third-party services
-          </h2>
           <p>
-            Canvas Switcher does not use advertising, analytics or tracking
-            services. Course information accessed by the extension is not
-            transmitted to third parties.
+            Canvas Switcher only uses browser permissions
+            needed to access Canvas, display the side panel
+            and navigate between course pages.
           </p>
         </section>
 
         <section>
           <h2 className="mb-2 font-extrabold">
-            6. Your responsibility
+            5. No tracking
           </h2>
           <p>
-            Canvas Switcher is a navigation tool for Canvas. Users are
-            responsible for maintaining the security of their own Canvas
-            accounts and using the extension in accordance with their
-            institution's policies and Canvas terms.
+            Canvas Switcher does not use ads, analytics
+            or tracking tools.
           </p>
         </section>
 
         <section>
           <h2 className="mb-2 font-extrabold">
-            7. Disclaimer
+            6. Using the extension
           </h2>
           <p>
-            Canvas Switcher is an independent project and is not affiliated
-            with, endorsed by, or officially associated with Instructure,
-            Canvas or any educational institution.
+            Please use Canvas Switcher responsibly and follow
+            your institution's rules and Canvas terms.
           </p>
         </section>
 
         <section>
           <h2 className="mb-2 font-extrabold">
-            8. Contact
+            7. Independent project
           </h2>
           <p>
-            For privacy questions or concerns, report an issue through{" "}
+            Canvas Switcher is an independent project and is
+            not officially affiliated with or endorsed by
+            Instructure or any educational institution.
+          </p>
+        </section>
+
+        <section>
+          <h2 className="mb-2 font-extrabold">
+            8. Questions or concerns
+          </h2>
+          <p>
+            If you have any questions about the extension,
+            you can reach out through the{" "}
             <a
               className="font-bold text-accent underline"
               href="https://github.com/PhanHoangKhang/Canvas-Switcher/issues"
               target="_blank"
               rel="noreferrer"
             >
-              the Canvas Switcher project issue tracker
+              GitHub issue tracker
             </a>
             .
           </p>
@@ -181,7 +148,9 @@ export default function TermsPage({
               type="checkbox"
               className="mt-1 size-4 accent-accent"
               checked={checked}
-              onChange={(event) => onCheckedChange(event.target.checked)}
+              onChange={(event) =>
+                onCheckedChange(event.target.checked)
+              }
             />
             <span>
               I have read and agree to the Terms of Use &amp; Privacy.
