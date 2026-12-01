@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import HomePage from "./pages/HomePage";
+import logo from "./assets/logo.png";
 import StartterPage from "./components/StartterPage";
 import LoadingPage from "./components/LoadingPage";
 import RefreshButton from "./components/RefreshButton";
@@ -53,7 +54,7 @@ interface PanelCache {
 }
 
 const CACHE_KEY = "canvasSwitcherCache";
-const TERMS_VERSION = "2026-11-27";
+const TERMS_VERSION = "2026-12-01";
 
 function emptyCourseData(): CourseContentData {
   return {
@@ -324,11 +325,38 @@ export default function App() {
 
   const refreshCanvasSession = useCallback(() => {
     setIsChecking(true);
+    setNavigationError(false);
+    setExpandedCourseIds([]);
+    setExpandedSections([]);
+    setScrollPosition(0);
+    window.scrollTo(0, 0);
+    void chrome.storage.session.remove(CACHE_KEY);
     setAppState("loading");
     cacheHydrated.current = true;
 
     void checkCanvasSession();
   }, [checkCanvasSession]);
+
+  useEffect(() => {
+    const handleCanvasSessionExpired = (message: { type?: string }) => {
+      if (message.type !== "CANVAS_SESSION_EXPIRED") return;
+
+      setNavigationError(true);
+      setAppState("login");
+      setCourses([]);
+      setCourseData({});
+      setExpandedCourseIds([]);
+      setExpandedSections([]);
+      setScrollPosition(0);
+      window.scrollTo(0, 0);
+      void chrome.storage.session.remove(CACHE_KEY);
+    };
+
+    chrome.runtime.onMessage.addListener(handleCanvasSessionExpired);
+    return () => {
+      chrome.runtime.onMessage.removeListener(handleCanvasSessionExpired);
+    };
+  }, []);
 
   const acceptTerms = () => {
     if (!termsChecked) return;
@@ -381,13 +409,20 @@ export default function App() {
 
   return (
     <div className="relative min-h-screen bg-background pb-14 text-text-primary">
-      {hasAcceptedTerms && !showTerms && (
-        <div className="absolute right-3 top-3 z-50">
+      {hasAcceptedTerms && !showTerms && appState === "authenticated" && (
+        <header className="fixed inset-x-0 top-0 z-50 flex h-16 items-center justify-between border-b border-border bg-background/95 px-4 shadow-sm backdrop-blur">
+          <div className="flex min-w-0 items-center gap-3">
+            <img src={logo} alt="" className="h-10 w-10 shrink-0 object-contain" />
+            <div className="min-w-0">
+              <h1 className="truncate text-sm font-bold">Canvas Switcher</h1>
+              <p className="truncate text-xs text-text-secondary">Navigate Canvas faster, one click away.</p>
+            </div>
+          </div>
           <RefreshButton
             onClick={refreshCanvasSession}
             isLoading={isChecking}
           />
-        </div>
+        </header>
       )}
 
       {showTerms ? (

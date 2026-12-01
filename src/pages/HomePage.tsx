@@ -9,7 +9,6 @@ import {
   Megaphone,
 } from "lucide-react";
 
-import logo from "../assets/logo.png";
 import type { Course } from "../App";
 import type { CourseContentData } from "../services/canvasService";
 
@@ -121,27 +120,7 @@ export default function HomePage({
   };
 
   return (
-    <div className="min-h-screen bg-background p-4 pb-20">
-      {/* Header */}
-      <header className="mb-6">
-        <div className="flex items-center gap-3">
-          <img
-            src={logo}
-            alt="Canvas Switcher logo"
-            className="h-10 w-10 object-contain"
-          />
-
-          <div>
-            <h1 className="text-lg font-bold">
-              Canvas Switcher
-            </h1>
-
-            <p className="text-xs text-text-secondary">
-              Navigate Canvas faster, one click away.
-            </p>
-          </div>
-        </div>
-      </header>
+    <div className="min-h-screen bg-background p-4 pb-20 pt-20">
 
       {/* Courses heading */}
       <div className="mb-3 flex items-center justify-between">

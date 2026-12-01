@@ -19,7 +19,7 @@ export default function TermsPage({
         <div>
           <h1 className="text-2xl font-extrabold">Terms of Use &amp; Privacy</h1>
           <p className="mt-1 text-sm text-text-primary">
-            Last updated: 27 November 2026
+            Last updated: 1 December 2026
           </p>
         </div>
 
@@ -77,9 +77,11 @@ export default function TermsPage({
           </h2>
           <p>
             Course information is retrieved directly from supported Canvas sites
-            and processed within the extension. It is held in memory while the
-            extension is in use, is not stored for later use, and is not sent to
-            the developer or shared with third parties.
+            and processed within the extension. It is cached in Chrome session
+            storage so the panel can reopen without fetching it again. The cache
+            stays in browser memory for the current Chrome session and is
+            cleared when Chrome closes. It is not sent to the developer or
+            shared with third parties.
           </p>
         </section>
 
@@ -102,6 +104,11 @@ export default function TermsPage({
             <li>
               <strong>Active tab:</strong> Provides temporary access to the
               current tab when you invoke the extension.
+            </li>
+            <li>
+              <strong>Storage:</strong> Keeps the Canvas cache and interface
+              state in browser session memory so the panel can restore them
+              when reopened.
             </li>
             <li>
               <strong>Site access:</strong> Allows the extension to interact
