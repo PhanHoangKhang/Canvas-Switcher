@@ -1,4 +1,3 @@
-
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import HomePage from "./pages/HomePage";
@@ -63,14 +62,12 @@ function emptyCourseData(): CourseContentData {
 
 function getAcceptedTerms(): boolean {
   return (
-    localStorage.getItem("canvas-switcher-terms-version") ===
-    TERMS_VERSION
+    localStorage.getItem("canvas-switcher-terms-version") === TERMS_VERSION
   );
 }
 
 export default function App() {
-  const [hasAcceptedTerms, setHasAcceptedTerms] =
-    useState(getAcceptedTerms);
+  const [hasAcceptedTerms, setHasAcceptedTerms] = useState(getAcceptedTerms);
 
   const [showTerms, setShowTerms] = useState(!getAcceptedTerms());
   const [termsChecked, setTermsChecked] = useState(false);
@@ -115,26 +112,18 @@ export default function App() {
       try {
         const result = await chrome.storage.session.get(UI_STATE_KEY);
 
-        restoredState = result[UI_STATE_KEY] as
-          | UIState
-          | undefined;
+        restoredState = result[UI_STATE_KEY] as UIState | undefined;
       } catch (error) {
         console.error("Failed to restore UI state:", error);
       }
 
       // State updates happen after the asynchronous storage operation.
       if (restoredState) {
-        setExpandedCourseIds(
-          restoredState.expandedCourseIds ?? [],
-        );
+        setExpandedCourseIds(restoredState.expandedCourseIds ?? []);
 
-        setExpandedSections(
-          restoredState.expandedSections ?? [],
-        );
+        setExpandedSections(restoredState.expandedSections ?? []);
 
-        setScrollPosition(
-          restoredState.scrollPosition ?? 0,
-        );
+        setScrollPosition(restoredState.scrollPosition ?? 0);
       }
 
       setUiStateLoaded(true);
@@ -156,12 +145,7 @@ export default function App() {
     void chrome.storage.session.set({
       [UI_STATE_KEY]: uiState,
     });
-  }, [
-    uiStateLoaded,
-    expandedCourseIds,
-    expandedSections,
-    scrollPosition,
-  ]);
+  }, [uiStateLoaded, expandedCourseIds, expandedSections, scrollPosition]);
 
   const checkCanvasSession = useCallback(async () => {
     setLoadProgress(0);
@@ -175,35 +159,24 @@ export default function App() {
       const now = new Date();
 
       const availableCourses = canvasCourses.filter((course) => {
-        const isStarted =
-          !course.start_at || new Date(course.start_at) <= now;
+        const isStarted = !course.start_at || new Date(course.start_at) <= now;
 
-        const isNotEnded =
-          !course.end_at || new Date(course.end_at) >= now;
+        const isNotEnded = !course.end_at || new Date(course.end_at) >= now;
 
-        return (
-          course.workflow_state === "available" &&
-          isStarted &&
-          isNotEnded
-        );
+        return course.workflow_state === "available" && isStarted && isNotEnded;
       });
 
-      const mappedCourses: Course[] = availableCourses.map(
-        (course) => ({
-          id: course.id,
-          name: course.name,
-          code: course.course_code,
-        }),
-      );
+      const mappedCourses: Course[] = availableCourses.map((course) => ({
+        id: course.id,
+        name: course.name,
+        code: course.course_code,
+      }));
 
       setCourses(mappedCourses);
 
       // Reset data before loading fresh data.
       const initialData = Object.fromEntries(
-        mappedCourses.map((course) => [
-          course.id,
-          emptyCourseData(),
-        ]),
+        mappedCourses.map((course) => [course.id, emptyCourseData()]),
       ) as Record<number, CourseContentData>;
 
       setCourseData(initialData);
@@ -251,8 +224,7 @@ export default function App() {
             const value = await task.load();
 
             setCourseData((current) => {
-              const data =
-                current[task.courseId] ?? emptyCourseData();
+              const data = current[task.courseId] ?? emptyCourseData();
 
               const updated: CourseContentData = {
                 ...data,
@@ -264,13 +236,11 @@ export default function App() {
               }
 
               if (task.key === "assignments") {
-                updated.assignments =
-                  value as CourseAssignment[];
+                updated.assignments = value as CourseAssignment[];
               }
 
               if (task.key === "announcements") {
-                updated.announcements =
-                  value as CourseAnnouncement[];
+                updated.announcements = value as CourseAnnouncement[];
               }
 
               delete updated.errors[task.key];
@@ -287,8 +257,7 @@ export default function App() {
                 : `Failed to load ${task.key}`;
 
             setCourseData((current) => {
-              const data =
-                current[task.courseId] ?? emptyCourseData();
+              const data = current[task.courseId] ?? emptyCourseData();
 
               return {
                 ...current,
@@ -305,9 +274,7 @@ export default function App() {
             completedTasks += 1;
 
             setLoadProgress(
-              Math.round(
-                ((completedTasks + 1) / totalSteps) * 100,
-              ),
+              Math.round(((completedTasks + 1) / totalSteps) * 100),
             );
 
             setLoadMessage(
@@ -318,10 +285,7 @@ export default function App() {
       };
 
       await Promise.all(
-        Array.from(
-          { length: Math.min(4, tasks.length) },
-          () => runWorker(),
-        ),
+        Array.from({ length: Math.min(4, tasks.length) }, () => runWorker()),
       );
 
       setLoadProgress(100);
@@ -339,11 +303,7 @@ export default function App() {
 
   // Start Canvas fetching after UI restoration.
   useEffect(() => {
-    if (
-      !hasAcceptedTerms ||
-      !uiStateLoaded ||
-      dataFetchStarted.current
-    ) {
+    if (!hasAcceptedTerms || !uiStateLoaded || dataFetchStarted.current) {
       return;
     }
 
@@ -369,10 +329,7 @@ export default function App() {
   const acceptTerms = () => {
     if (!termsChecked) return;
 
-    localStorage.setItem(
-      "canvas-switcher-terms-version",
-      TERMS_VERSION,
-    );
+    localStorage.setItem("canvas-switcher-terms-version", TERMS_VERSION);
 
     setHasAcceptedTerms(true);
     setShowTerms(false);
@@ -402,30 +359,12 @@ export default function App() {
     setNavigationError(false);
   };
 
-  if (
-    hasAcceptedTerms &&
-    !uiStateLoaded &&
-    !showTerms
-  ) {
-    return (
-      <LoadingPage
-        progress={0}
-        message="Restoring your session..."
-      />
-    );
+  if (hasAcceptedTerms && !uiStateLoaded && !showTerms) {
+    return <LoadingPage progress={0} message="Restoring your session..." />;
   }
 
-  if (
-    hasAcceptedTerms &&
-    appState === "loading" &&
-    !showTerms
-  ) {
-    return (
-      <LoadingPage
-        progress={loadProgress}
-        message={loadMessage}
-      />
-    );
+  if (hasAcceptedTerms && appState === "loading" && !showTerms) {
+    return <LoadingPage progress={loadProgress} message={loadMessage} />;
   }
 
   return (
@@ -451,27 +390,23 @@ export default function App() {
         <StartterPage onReload={refreshCanvasSession} />
       ) : null}
 
-      {!showTerms &&
-        appState === "authenticated" &&
-        !navigationError && (
-          <HomePage
-            courses={courses}
-            courseData={courseData}
-            expandedCourseIds={expandedCourseIds}
-            expandedSections={expandedSections}
-            scrollPosition={scrollPosition}
-            onToggleCourse={toggleCourse}
-            onToggleSection={toggleSection}
-            onScrollPositionChange={setScrollPosition}
-            onNavigationFailure={handleNavigationFailure}
-            onNavigationRecovery={handleNavigationRecovery}
-          />
-        )}
+      {!showTerms && appState === "authenticated" && !navigationError && (
+        <HomePage
+          courses={courses}
+          courseData={courseData}
+          expandedCourseIds={expandedCourseIds}
+          expandedSections={expandedSections}
+          scrollPosition={scrollPosition}
+          onToggleCourse={toggleCourse}
+          onToggleSection={toggleSection}
+          onScrollPositionChange={setScrollPosition}
+          onNavigationFailure={handleNavigationFailure}
+          onNavigationRecovery={handleNavigationRecovery}
+        />
+      )}
 
       <footer className="fixed inset-x-0 bottom-0 z-40 flex items-center justify-center gap-3 border-t border-border bg-background px-4 py-3 text-xs text-text-secondary shadow-[0_-2px_8px_rgba(0,0,0,0.04)]">
-        <span className="text-text-secondary">
-          Canvas Switcher
-        </span>
+        <span className="text-text-secondary">Canvas Switcher</span>
 
         <span aria-hidden="true" className="text-border">
           ·
