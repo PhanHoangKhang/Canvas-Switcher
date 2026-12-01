@@ -43,16 +43,13 @@ type LoadTask =
       load: () => Promise<CourseAnnouncement[]>;
     };
 
-interface PanelCache {
-  courses: Course[];
-  courseData: Record<number, CourseContentData>;
+interface UIState {
   expandedCourseIds: number[];
   expandedSections: string[];
   scrollPosition: number;
-  savedAt: number;
 }
 
-const CACHE_KEY = "canvasSwitcherCache";
+const UI_STATE_KEY = "canvasSwitcherUIState";
 const TERMS_VERSION = "2026-11-27";
 
 function emptyCourseData(): CourseContentData {
@@ -66,25 +63,32 @@ function emptyCourseData(): CourseContentData {
 
 function getAcceptedTerms(): boolean {
   return (
-    localStorage.getItem("canvas-switcher-terms-version") === TERMS_VERSION
+    localStorage.getItem("canvas-switcher-terms-version") ===
+    TERMS_VERSION
   );
 }
 
 export default function App() {
-  const [hasAcceptedTerms, setHasAcceptedTerms] = useState(getAcceptedTerms);
+  const [hasAcceptedTerms, setHasAcceptedTerms] =
+    useState(getAcceptedTerms);
+
   const [showTerms, setShowTerms] = useState(!getAcceptedTerms());
   const [termsChecked, setTermsChecked] = useState(false);
 
   const [appState, setAppState] = useState<AppState>("loading");
 
+  // Canvas data is always fetched fresh.
   const [courses, setCourses] = useState<Course[]>([]);
   const [courseData, setCourseData] = useState<
     Record<number, CourseContentData>
   >({});
 
+  // Persisted UI state.
   const [expandedCourseIds, setExpandedCourseIds] = useState<number[]>([]);
   const [expandedSections, setExpandedSections] = useState<string[]>([]);
   const [scrollPosition, setScrollPosition] = useState(0);
+
+  const [uiStateLoaded, setUiStateLoaded] = useState(false);
 
   const [loadProgress, setLoadProgress] = useState(0);
   const [loadMessage, setLoadMessage] = useState(
@@ -94,27 +98,66 @@ export default function App() {
   const [isChecking, setIsChecking] = useState(false);
   const [navigationError, setNavigationError] = useState(false);
 
-  const initialLoadStarted = useRef(false);
-  const cacheHydrated = useRef(false);
+  const initializationStarted = useRef(false);
+  const dataFetchStarted = useRef(false);
 
-  // Save current UI/data state into session storage.
+  // Restore persisted UI state.
   useEffect(() => {
-    if (!cacheHydrated.current || appState !== "authenticated") return;
+    if (!hasAcceptedTerms || initializationStarted.current) {
+      return;
+    }
 
-    const cache: PanelCache = {
-      courses,
-      courseData,
+    initializationStarted.current = true;
+
+    const restoreUIState = async () => {
+      let restoredState: UIState | undefined;
+
+      try {
+        const result = await chrome.storage.session.get(UI_STATE_KEY);
+
+        restoredState = result[UI_STATE_KEY] as
+          | UIState
+          | undefined;
+      } catch (error) {
+        console.error("Failed to restore UI state:", error);
+      }
+
+      // State updates happen after the asynchronous storage operation.
+      if (restoredState) {
+        setExpandedCourseIds(
+          restoredState.expandedCourseIds ?? [],
+        );
+
+        setExpandedSections(
+          restoredState.expandedSections ?? [],
+        );
+
+        setScrollPosition(
+          restoredState.scrollPosition ?? 0,
+        );
+      }
+
+      setUiStateLoaded(true);
+    };
+
+    void restoreUIState();
+  }, [hasAcceptedTerms]);
+
+  // Persist UI state only.
+  useEffect(() => {
+    if (!uiStateLoaded) return;
+
+    const uiState: UIState = {
       expandedCourseIds,
       expandedSections,
       scrollPosition,
-      savedAt: Date.now(),
     };
 
-    chrome.storage.session.set({ [CACHE_KEY]: cache });
+    void chrome.storage.session.set({
+      [UI_STATE_KEY]: uiState,
+    });
   }, [
-    appState,
-    courses,
-    courseData,
+    uiStateLoaded,
     expandedCourseIds,
     expandedSections,
     scrollPosition,
@@ -124,6 +167,7 @@ export default function App() {
     setLoadProgress(0);
     setLoadMessage("Checking your Canvas session...");
     setNavigationError(false);
+    setIsChecking(true);
 
     try {
       const canvasCourses = await getCourses();
@@ -144,14 +188,17 @@ export default function App() {
         );
       });
 
-      const mappedCourses: Course[] = availableCourses.map((course) => ({
-        id: course.id,
-        name: course.name,
-        code: course.course_code,
-      }));
+      const mappedCourses: Course[] = availableCourses.map(
+        (course) => ({
+          id: course.id,
+          name: course.name,
+          code: course.course_code,
+        }),
+      );
 
       setCourses(mappedCourses);
 
+      // Reset data before loading fresh data.
       const initialData = Object.fromEntries(
         mappedCourses.map((course) => [
           course.id,
@@ -217,7 +264,8 @@ export default function App() {
               }
 
               if (task.key === "assignments") {
-                updated.assignments = value as CourseAssignment[];
+                updated.assignments =
+                  value as CourseAssignment[];
               }
 
               if (task.key === "announcements") {
@@ -278,54 +326,42 @@ export default function App() {
 
       setLoadProgress(100);
       setLoadMessage("Everything is ready.");
+
       setAppState("authenticated");
       setNavigationError(false);
-    } catch {
+    } catch (error) {
+      console.error("Failed to check Canvas session:", error);
       setAppState("login");
     } finally {
       setIsChecking(false);
     }
   }, []);
 
-  // Restore cached data when the panel is opened again.
+  // Start Canvas fetching after UI restoration.
   useEffect(() => {
-    if (!hasAcceptedTerms || initialLoadStarted.current) return;
+    if (
+      !hasAcceptedTerms ||
+      !uiStateLoaded ||
+      dataFetchStarted.current
+    ) {
+      return;
+    }
 
-    initialLoadStarted.current = true;
+    dataFetchStarted.current = true;
 
-    const initialize = async () => {
-      try {
-        const result = await chrome.storage.session.get(CACHE_KEY);
-        const cache = result[CACHE_KEY] as PanelCache | undefined;
+    const startFetching = async () => {
+      // Defer startup to an async continuation.
+      await Promise.resolve();
 
-        if (cache && Array.isArray(cache.courses)) {
-          setCourses(cache.courses);
-          setCourseData(cache.courseData ?? {});
-          setExpandedCourseIds(cache.expandedCourseIds ?? []);
-          setExpandedSections(cache.expandedSections ?? []);
-          setScrollPosition(cache.scrollPosition ?? 0);
-
-          setAppState("authenticated");
-          setLoadProgress(100);
-          setLoadMessage("Restored from cache.");
-          cacheHydrated.current = true;
-          return;
-        }
-      } catch {
-        // If cache restoration fails, fetch data normally.
-      }
-
-      cacheHydrated.current = true;
       await checkCanvasSession();
     };
 
-    void initialize();
-  }, [hasAcceptedTerms, checkCanvasSession]);
+    void startFetching();
+  }, [hasAcceptedTerms, uiStateLoaded, checkCanvasSession]);
 
+  // Manual refresh.
   const refreshCanvasSession = useCallback(() => {
-    setIsChecking(true);
     setAppState("loading");
-    cacheHydrated.current = true;
 
     void checkCanvasSession();
   }, [checkCanvasSession]);
@@ -368,6 +404,19 @@ export default function App() {
 
   if (
     hasAcceptedTerms &&
+    !uiStateLoaded &&
+    !showTerms
+  ) {
+    return (
+      <LoadingPage
+        progress={0}
+        message="Restoring your session..."
+      />
+    );
+  }
+
+  if (
+    hasAcceptedTerms &&
     appState === "loading" &&
     !showTerms
   ) {
@@ -399,25 +448,25 @@ export default function App() {
           onClose={() => setShowTerms(false)}
         />
       ) : appState === "login" || navigationError ? (
-        <StartterPage
-          onReload={refreshCanvasSession}
-        />
+        <StartterPage onReload={refreshCanvasSession} />
       ) : null}
 
-      {!showTerms && appState === "authenticated" && !navigationError && (
-        <HomePage
-          courses={courses}
-          courseData={courseData}
-          expandedCourseIds={expandedCourseIds}
-          expandedSections={expandedSections}
-          scrollPosition={scrollPosition}
-          onToggleCourse={toggleCourse}
-          onToggleSection={toggleSection}
-          onScrollPositionChange={setScrollPosition}
-          onNavigationFailure={handleNavigationFailure}
-          onNavigationRecovery={handleNavigationRecovery}
-        />
-      )}
+      {!showTerms &&
+        appState === "authenticated" &&
+        !navigationError && (
+          <HomePage
+            courses={courses}
+            courseData={courseData}
+            expandedCourseIds={expandedCourseIds}
+            expandedSections={expandedSections}
+            scrollPosition={scrollPosition}
+            onToggleCourse={toggleCourse}
+            onToggleSection={toggleSection}
+            onScrollPositionChange={setScrollPosition}
+            onNavigationFailure={handleNavigationFailure}
+            onNavigationRecovery={handleNavigationRecovery}
+          />
+        )}
 
       <footer className="fixed inset-x-0 bottom-0 z-40 flex items-center justify-center gap-3 border-t border-border bg-background px-4 py-3 text-xs text-text-secondary shadow-[0_-2px_8px_rgba(0,0,0,0.04)]">
         <span className="text-text-secondary">

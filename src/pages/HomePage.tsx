@@ -1,5 +1,4 @@
-
-import { useEffect, useRef } from "react";
+import { useLayoutEffect, useEffect, useRef } from "react";
 import {
   BarChart3,
   ChevronDown,
@@ -47,10 +46,7 @@ const destinations = [
   { label: "Grades", path: "grades", icon: BarChart3 },
 ] as const;
 
-type ExpandableSection =
-  | "modules"
-  | "assignments"
-  | "announcements";
+type ExpandableSection = "modules" | "assignments" | "announcements";
 
 export default function HomePage({
   courses,
@@ -66,8 +62,8 @@ export default function HomePage({
 }: Props) {
   const restoredScroll = useRef(false);
 
-  // Restore the previous scroll position when the panel reopens.
-  useEffect(() => {
+  // Restore scroll position once when HomePage mounts.
+  useLayoutEffect(() => {
     if (restoredScroll.current) return;
 
     restoredScroll.current = true;
@@ -103,20 +99,14 @@ export default function HomePage({
         url,
       },
       (response) => {
-        if (
-          chrome.runtime.lastError ||
-          !response?.success
-        ) {
+        if (chrome.runtime.lastError || !response?.success) {
           onNavigationFailure();
         }
       },
     );
   };
 
-  const toggleSection = (
-    courseId: number,
-    section: ExpandableSection,
-  ) => {
+  const toggleSection = (courseId: number, section: ExpandableSection) => {
     onToggleSection(`${courseId}-${section}`);
   };
 
@@ -132,9 +122,7 @@ export default function HomePage({
           />
 
           <div>
-            <h1 className="text-lg font-bold">
-              Canvas Switcher
-            </h1>
+            <h1 className="text-lg font-bold">Canvas Switcher</h1>
 
             <p className="text-xs text-text-secondary">
               Navigate Canvas faster, one click away.
@@ -145,13 +133,9 @@ export default function HomePage({
 
       {/* Courses heading */}
       <div className="mb-3 flex items-center justify-between">
-        <h2 className="text-sm font-semibold">
-          My Courses
-        </h2>
+        <h2 className="text-sm font-semibold">My Courses</h2>
 
-        <span className="text-xs text-text-muted">
-          {courses.length}
-        </span>
+        <span className="text-xs text-text-muted">{courses.length}</span>
       </div>
 
       {/* Empty state */}
@@ -165,9 +149,7 @@ export default function HomePage({
       {courses.length > 0 && (
         <div className="space-y-2">
           {courses.map((course) => {
-            const isExpanded = expandedCourseIds.includes(
-              course.id,
-            );
+            const isExpanded = expandedCourseIds.includes(course.id);
 
             const data = courseData[course.id];
 
@@ -184,9 +166,7 @@ export default function HomePage({
                   className="group flex w-full items-center gap-3 p-3 text-left transition-colors hover:bg-surface-hover"
                 >
                   <div className="min-w-0 flex-1">
-                    <p className="text-xs text-text-secondary">
-                      {course.code}
-                    </p>
+                    <p className="text-xs text-text-secondary">{course.code}</p>
 
                     <p className="mt-1 line-clamp-2 text-sm font-medium leading-snug">
                       {course.name}
@@ -205,13 +185,8 @@ export default function HomePage({
                 {isExpanded && (
                   <div className="border-t border-border p-2">
                     {destinations.map(
-                      ({
-                        label,
-                        path,
-                        icon: DestinationIcon,
-                      }) => {
-                        const isExpandable =
-                          path !== "grades";
+                      ({ label, path, icon: DestinationIcon }) => {
+                        const isExpandable = path !== "grades";
 
                         const section = isExpandable
                           ? (path as ExpandableSection)
@@ -220,12 +195,9 @@ export default function HomePage({
                         const sectionKey = `${course.id}-${path}`;
 
                         const isSectionOpen =
-                          expandedSections.includes(
-                            sectionKey,
-                          );
+                          expandedSections.includes(sectionKey);
 
-                        const canvasUrl =
-                          `https://rmit.instructure.com/courses/${course.id}/${path}`;
+                        const canvasUrl = `https://rmit.instructure.com/courses/${course.id}/${path}`;
 
                         return (
                           <div
@@ -238,20 +210,13 @@ export default function HomePage({
                               <button
                                 type="button"
                                 aria-expanded={
-                                  isExpandable
-                                    ? isSectionOpen
-                                    : undefined
+                                  isExpandable ? isSectionOpen : undefined
                                 }
                                 onClick={() => {
                                   if (section) {
-                                    toggleSection(
-                                      course.id,
-                                      section,
-                                    );
+                                    toggleSection(course.id, section);
                                   } else {
-                                    navigateToCanvas(
-                                      canvasUrl,
-                                    );
+                                    navigateToCanvas(canvasUrl);
                                   }
                                 }}
                                 className="flex min-w-0 flex-1 items-center gap-3 rounded-lg p-2 text-left"
@@ -269,9 +234,7 @@ export default function HomePage({
                                   <ChevronDown
                                     size={16}
                                     className={`text-text-muted transition-transform ${
-                                      isSectionOpen
-                                        ? "rotate-180"
-                                        : ""
+                                      isSectionOpen ? "rotate-180" : ""
                                     }`}
                                   />
                                 )}
@@ -280,31 +243,23 @@ export default function HomePage({
                               {/* Open directly in Canvas */}
                               <button
                                 type="button"
-                                onClick={() =>
-                                  navigateToCanvas(
-                                    canvasUrl,
-                                  )
-                                }
+                                onClick={() => navigateToCanvas(canvasUrl)}
                                 title={`Open ${label} in Canvas`}
                                 aria-label={`Open ${label} in Canvas`}
                                 className="mr-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-text-muted transition hover:bg-accent/10 hover:text-accent"
                               >
-                                <ExternalLink
-                                  size={15}
-                                />
+                                <ExternalLink size={15} />
                               </button>
                             </div>
 
                             {/* Modules */}
-                            {isSectionOpen &&
-                              data &&
-                              section === "modules" && (
-                                <ModulePage
-                                  course={course}
-                                  modules={data.modules}
-                                  error={data.errors.modules}
-                                />
-                              )}
+                            {isSectionOpen && data && section === "modules" && (
+                              <ModulePage
+                                course={course}
+                                modules={data.modules}
+                                error={data.errors.modules}
+                              />
+                            )}
 
                             {/* Assignments */}
                             {isSectionOpen &&
@@ -312,12 +267,8 @@ export default function HomePage({
                               section === "assignments" && (
                                 <AssignmentPage
                                   course={course}
-                                  assignments={
-                                    data.assignments
-                                  }
-                                  error={
-                                    data.errors.assignments
-                                  }
+                                  assignments={data.assignments}
+                                  error={data.errors.assignments}
                                 />
                               )}
 
@@ -327,12 +278,8 @@ export default function HomePage({
                               section === "announcements" && (
                                 <AnnouncementPage
                                   course={course}
-                                  announcements={
-                                    data.announcements
-                                  }
-                                  error={
-                                    data.errors.announcements
-                                  }
+                                  announcements={data.announcements}
+                                  error={data.errors.announcements}
                                 />
                               )}
                           </div>
