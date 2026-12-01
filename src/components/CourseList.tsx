@@ -89,7 +89,9 @@ export default function CourseList({
 
             {isExpanded && (
               <div className="border-t border-border p-2">
-                {destinations.map(({ label, path, icon: DestinationIcon }) => {
+                {destinations
+                  .filter(({ path }) => !(course.isFinished && path === "announcements"))
+                  .map(({ label, path, icon: DestinationIcon }) => {
                   const isExpandable = path !== "grades";
                   const section = isExpandable ? path as ExpandableSection : null;
                   const sectionKey = `${course.id}-${path}`;
@@ -142,7 +144,7 @@ export default function CourseList({
                       )}
                     </div>
                   );
-                })}
+                  })}
               </div>
             )}
           </section>

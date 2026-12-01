@@ -157,11 +157,8 @@ chrome.runtime.onMessage.addListener(
 
       return true;
     }
-
-    // ==========================================
+    
     // FETCH CANVAS API
-    // ==========================================
-
     if (message.type === "FETCH_CANVAS_API") {
       if (
         typeof message.endpoint !== "string" ||

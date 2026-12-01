@@ -26,6 +26,7 @@ export interface Course {
   id: number;
   name: string;
   code: string;
+  isFinished?: boolean;
 }
 
 type LoadTask =
@@ -213,6 +214,7 @@ export default function App() {
         id: course.id,
         name: course.name,
         code: course.course_code,
+        isFinished: false,
       }));
 
       setAllCourses([]);
@@ -266,15 +268,24 @@ export default function App() {
           typeof cache.courseData === "object"
         ) {
           setCourses(cache.courses);
-          setAllCourses(cache.allCourses ?? []);
-          setAllCoursesLoaded(cache.allCoursesLoaded === true);
+          const cachedAllCourses = cache.allCourses ?? [];
+          const hasCourseStatus =
+            Array.isArray(cache.allCourses) &&
+            cachedAllCourses.every(
+              (course) => typeof course.isFinished === "boolean",
+            );
+          const hasLoadedAllCourses =
+            cache.allCoursesLoaded === true && hasCourseStatus;
+
+          setAllCourses(cachedAllCourses);
+          setAllCoursesLoaded(hasLoadedAllCourses);
           setCourseData(cache.courseData ?? {});
           setExpandedCourseIds(cache.expandedCourseIds ?? []);
           setExpandedSections(cache.expandedSections ?? []);
           setExpandedModulesByCourse(cache.expandedModulesByCourse ?? {});
           setScrollPosition(cache.scrollPosition ?? 0);
           setCurrentPage(
-            cache.allCoursesLoaded === true
+            hasLoadedAllCourses
               ? cache.currentPage ?? "home"
               : "home",
           );
@@ -333,6 +344,9 @@ export default function App() {
         id: course.id,
         name: course.name,
         code: course.course_code,
+        isFinished:
+          course.workflow_state === "completed" ||
+          (!!course.end_at && new Date(course.end_at).getTime() < Date.now()),
       }));
       setAllCourses(mappedAllCourses);
 
