@@ -1,6 +1,8 @@
+
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import HomePage from "./pages/HomePage";
+import logo from "./assets/logo.png";
 import StartterPage from "./components/StartterPage";
 import LoadingPage from "./components/LoadingPage";
 import RefreshButton from "./components/RefreshButton";
@@ -42,14 +44,17 @@ type LoadTask =
       load: () => Promise<CourseAnnouncement[]>;
     };
 
-interface UIState {
+interface PanelCache {
+  courses: Course[];
+  courseData: Record<number, CourseContentData>;
   expandedCourseIds: number[];
   expandedSections: string[];
   scrollPosition: number;
+  savedAt: number;
 }
 
-const UI_STATE_KEY = "canvasSwitcherUIState";
-const TERMS_VERSION = "2026-11-27";
+const CACHE_KEY = "canvasSwitcherCache";
+const TERMS_VERSION = "2026-12-01";
 
 function emptyCourseData(): CourseContentData {
   return {
@@ -68,24 +73,19 @@ function getAcceptedTerms(): boolean {
 
 export default function App() {
   const [hasAcceptedTerms, setHasAcceptedTerms] = useState(getAcceptedTerms);
-
   const [showTerms, setShowTerms] = useState(!getAcceptedTerms());
   const [termsChecked, setTermsChecked] = useState(false);
 
   const [appState, setAppState] = useState<AppState>("loading");
 
-  // Canvas data is always fetched fresh.
   const [courses, setCourses] = useState<Course[]>([]);
   const [courseData, setCourseData] = useState<
     Record<number, CourseContentData>
   >({});
 
-  // Persisted UI state.
   const [expandedCourseIds, setExpandedCourseIds] = useState<number[]>([]);
   const [expandedSections, setExpandedSections] = useState<string[]>([]);
   const [scrollPosition, setScrollPosition] = useState(0);
-
-  const [uiStateLoaded, setUiStateLoaded] = useState(false);
 
   const [loadProgress, setLoadProgress] = useState(0);
   const [loadMessage, setLoadMessage] = useState(
@@ -95,63 +95,36 @@ export default function App() {
   const [isChecking, setIsChecking] = useState(false);
   const [navigationError, setNavigationError] = useState(false);
 
-  const initializationStarted = useRef(false);
-  const dataFetchStarted = useRef(false);
+  const initialLoadStarted = useRef(false);
+  const cacheHydrated = useRef(false);
 
-  // Restore persisted UI state.
+  // Save current UI/data state into session storage.
   useEffect(() => {
-    if (!hasAcceptedTerms || initializationStarted.current) {
-      return;
-    }
+    if (!cacheHydrated.current || appState !== "authenticated") return;
 
-    initializationStarted.current = true;
-
-    const restoreUIState = async () => {
-      let restoredState: UIState | undefined;
-
-      try {
-        const result = await chrome.storage.session.get(UI_STATE_KEY);
-
-        restoredState = result[UI_STATE_KEY] as UIState | undefined;
-      } catch (error) {
-        console.error("Failed to restore UI state:", error);
-      }
-
-      // State updates happen after the asynchronous storage operation.
-      if (restoredState) {
-        setExpandedCourseIds(restoredState.expandedCourseIds ?? []);
-
-        setExpandedSections(restoredState.expandedSections ?? []);
-
-        setScrollPosition(restoredState.scrollPosition ?? 0);
-      }
-
-      setUiStateLoaded(true);
-    };
-
-    void restoreUIState();
-  }, [hasAcceptedTerms]);
-
-  // Persist UI state only.
-  useEffect(() => {
-    if (!uiStateLoaded) return;
-
-    const uiState: UIState = {
+    const cache: PanelCache = {
+      courses,
+      courseData,
       expandedCourseIds,
       expandedSections,
       scrollPosition,
+      savedAt: Date.now(),
     };
 
-    void chrome.storage.session.set({
-      [UI_STATE_KEY]: uiState,
-    });
-  }, [uiStateLoaded, expandedCourseIds, expandedSections, scrollPosition]);
+    chrome.storage.session.set({ [CACHE_KEY]: cache });
+  }, [
+    appState,
+    courses,
+    courseData,
+    expandedCourseIds,
+    expandedSections,
+    scrollPosition,
+  ]);
 
   const checkCanvasSession = useCallback(async () => {
     setLoadProgress(0);
     setLoadMessage("Checking your Canvas session...");
     setNavigationError(false);
-    setIsChecking(true);
 
     try {
       const canvasCourses = await getCourses();
@@ -159,11 +132,17 @@ export default function App() {
       const now = new Date();
 
       const availableCourses = canvasCourses.filter((course) => {
-        const isStarted = !course.start_at || new Date(course.start_at) <= now;
+        const isStarted =
+          !course.start_at || new Date(course.start_at) <= now;
 
-        const isNotEnded = !course.end_at || new Date(course.end_at) >= now;
+        const isNotEnded =
+          !course.end_at || new Date(course.end_at) >= now;
 
-        return course.workflow_state === "available" && isStarted && isNotEnded;
+        return (
+          course.workflow_state === "available" &&
+          isStarted &&
+          isNotEnded
+        );
       });
 
       const mappedCourses: Course[] = availableCourses.map((course) => ({
@@ -174,9 +153,11 @@ export default function App() {
 
       setCourses(mappedCourses);
 
-      // Reset data before loading fresh data.
       const initialData = Object.fromEntries(
-        mappedCourses.map((course) => [course.id, emptyCourseData()]),
+        mappedCourses.map((course) => [
+          course.id,
+          emptyCourseData(),
+        ]),
       ) as Record<number, CourseContentData>;
 
       setCourseData(initialData);
@@ -224,7 +205,8 @@ export default function App() {
             const value = await task.load();
 
             setCourseData((current) => {
-              const data = current[task.courseId] ?? emptyCourseData();
+              const data =
+                current[task.courseId] ?? emptyCourseData();
 
               const updated: CourseContentData = {
                 ...data,
@@ -240,7 +222,8 @@ export default function App() {
               }
 
               if (task.key === "announcements") {
-                updated.announcements = value as CourseAnnouncement[];
+                updated.announcements =
+                  value as CourseAnnouncement[];
               }
 
               delete updated.errors[task.key];
@@ -257,7 +240,8 @@ export default function App() {
                 : `Failed to load ${task.key}`;
 
             setCourseData((current) => {
-              const data = current[task.courseId] ?? emptyCourseData();
+              const data =
+                current[task.courseId] ?? emptyCourseData();
 
               return {
                 ...current,
@@ -274,7 +258,9 @@ export default function App() {
             completedTasks += 1;
 
             setLoadProgress(
-              Math.round(((completedTasks + 1) / totalSteps) * 100),
+              Math.round(
+                ((completedTasks + 1) / totalSteps) * 100,
+              ),
             );
 
             setLoadMessage(
@@ -285,51 +271,100 @@ export default function App() {
       };
 
       await Promise.all(
-        Array.from({ length: Math.min(4, tasks.length) }, () => runWorker()),
+        Array.from(
+          { length: Math.min(4, tasks.length) },
+          () => runWorker(),
+        ),
       );
 
       setLoadProgress(100);
       setLoadMessage("Everything is ready.");
-
       setAppState("authenticated");
       setNavigationError(false);
-    } catch (error) {
-      console.error("Failed to check Canvas session:", error);
+    } catch {
       setAppState("login");
     } finally {
       setIsChecking(false);
     }
   }, []);
 
-  // Start Canvas fetching after UI restoration.
+  // Restore cached data when the panel is opened again.
   useEffect(() => {
-    if (!hasAcceptedTerms || !uiStateLoaded || dataFetchStarted.current) {
-      return;
-    }
+    if (!hasAcceptedTerms || initialLoadStarted.current) return;
 
-    dataFetchStarted.current = true;
+    initialLoadStarted.current = true;
 
-    const startFetching = async () => {
-      // Defer startup to an async continuation.
-      await Promise.resolve();
+    const initialize = async () => {
+      try {
+        const result = await chrome.storage.session.get(CACHE_KEY);
+        const cache = result[CACHE_KEY] as PanelCache | undefined;
 
+        if (cache && Array.isArray(cache.courses)) {
+          setCourses(cache.courses);
+          setCourseData(cache.courseData ?? {});
+          setExpandedCourseIds(cache.expandedCourseIds ?? []);
+          setExpandedSections(cache.expandedSections ?? []);
+          setScrollPosition(cache.scrollPosition ?? 0);
+
+          setAppState("authenticated");
+          setLoadProgress(100);
+          setLoadMessage("Restored from cache.");
+          cacheHydrated.current = true;
+          return;
+        }
+      } catch {
+        // If cache restoration fails, fetch data normally.
+      }
+
+      cacheHydrated.current = true;
       await checkCanvasSession();
     };
 
-    void startFetching();
-  }, [hasAcceptedTerms, uiStateLoaded, checkCanvasSession]);
+    void initialize();
+  }, [hasAcceptedTerms, checkCanvasSession]);
 
-  // Manual refresh.
   const refreshCanvasSession = useCallback(() => {
+    setIsChecking(true);
+    setNavigationError(false);
+    setExpandedCourseIds([]);
+    setExpandedSections([]);
+    setScrollPosition(0);
+    window.scrollTo(0, 0);
+    void chrome.storage.session.remove(CACHE_KEY);
     setAppState("loading");
+    cacheHydrated.current = true;
 
     void checkCanvasSession();
   }, [checkCanvasSession]);
 
+  useEffect(() => {
+    const handleCanvasSessionExpired = (message: { type?: string }) => {
+      if (message.type !== "CANVAS_SESSION_EXPIRED") return;
+
+      setNavigationError(true);
+      setAppState("login");
+      setCourses([]);
+      setCourseData({});
+      setExpandedCourseIds([]);
+      setExpandedSections([]);
+      setScrollPosition(0);
+      window.scrollTo(0, 0);
+      void chrome.storage.session.remove(CACHE_KEY);
+    };
+
+    chrome.runtime.onMessage.addListener(handleCanvasSessionExpired);
+    return () => {
+      chrome.runtime.onMessage.removeListener(handleCanvasSessionExpired);
+    };
+  }, []);
+
   const acceptTerms = () => {
     if (!termsChecked) return;
 
-    localStorage.setItem("canvas-switcher-terms-version", TERMS_VERSION);
+    localStorage.setItem(
+      "canvas-switcher-terms-version",
+      TERMS_VERSION,
+    );
 
     setHasAcceptedTerms(true);
     setShowTerms(false);
@@ -359,23 +394,35 @@ export default function App() {
     setNavigationError(false);
   };
 
-  if (hasAcceptedTerms && !uiStateLoaded && !showTerms) {
-    return <LoadingPage progress={0} message="Restoring your session..." />;
-  }
-
-  if (hasAcceptedTerms && appState === "loading" && !showTerms) {
-    return <LoadingPage progress={loadProgress} message={loadMessage} />;
+  if (
+    hasAcceptedTerms &&
+    appState === "loading" &&
+    !showTerms
+  ) {
+    return (
+      <LoadingPage
+        progress={loadProgress}
+        message={loadMessage}
+      />
+    );
   }
 
   return (
     <div className="relative min-h-screen bg-background pb-14 text-text-primary">
-      {hasAcceptedTerms && !showTerms && (
-        <div className="absolute right-3 top-3 z-50">
+      {hasAcceptedTerms && !showTerms && appState === "authenticated" && (
+        <header className="fixed inset-x-0 top-0 z-50 flex h-16 items-center justify-between border-b border-border bg-background/95 px-4 shadow-sm backdrop-blur">
+          <div className="flex min-w-0 items-center gap-3">
+            <img src={logo} alt="" className="h-10 w-10 shrink-0 object-contain" />
+            <div className="min-w-0">
+              <h1 className="truncate text-sm font-bold">Canvas Switcher</h1>
+              <p className="truncate text-xs text-text-secondary">Navigate Canvas faster, one click away.</p>
+            </div>
+          </div>
           <RefreshButton
             onClick={refreshCanvasSession}
             isLoading={isChecking}
           />
-        </div>
+        </header>
       )}
 
       {showTerms ? (
@@ -387,7 +434,9 @@ export default function App() {
           onClose={() => setShowTerms(false)}
         />
       ) : appState === "login" || navigationError ? (
-        <StartterPage onReload={refreshCanvasSession} />
+        <StartterPage
+          onReload={refreshCanvasSession}
+        />
       ) : null}
 
       {!showTerms && appState === "authenticated" && !navigationError && (
@@ -406,7 +455,9 @@ export default function App() {
       )}
 
       <footer className="fixed inset-x-0 bottom-0 z-40 flex items-center justify-center gap-3 border-t border-border bg-background px-4 py-3 text-xs text-text-secondary shadow-[0_-2px_8px_rgba(0,0,0,0.04)]">
-        <span className="text-text-secondary">Canvas Switcher</span>
+        <span className="text-text-secondary">
+          Canvas Switcher
+        </span>
 
         <span aria-hidden="true" className="text-border">
           ·

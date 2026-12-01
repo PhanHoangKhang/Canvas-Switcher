@@ -1,6 +1,6 @@
 # Privacy Policy
 
-**Last updated: 27 November 2026**
+**Last updated: 1 December 2026**
 
 Canvas Switcher provides quick access to Canvas course links and details through Chrome's side panel. This policy explains what information the extension accesses and how it is handled.
 
@@ -21,12 +21,14 @@ Canvas Switcher retrieves information directly from supported Canvas sites throu
 
 Course information is processed within the extension to display your courses and provide navigation features. It is not transmitted to the developer or shared with third parties.
 
-The information is held in memory while the extension is in use and is not stored for later use.
+Course information is cached in Chrome session storage so the panel can reopen without fetching it again. The cache stays in browser memory for the current Chrome session and is cleared when Chrome closes. It is not sent to the developer or shared with third parties.
 
 ## Permissions
 
 - **Side Panel:** Displays Canvas Switcher alongside your browser tab.
 - **Tabs:** Finds open Canvas tabs and opens the Canvas pages you choose.
+- **Active tab:** Provides temporary access to the current tab when you invoke the extension.
+- **Storage:** Keeps the Canvas cache and interface state in browser session memory so the panel can restore them when reopened.
 - **Instructure site access:** Allows the extension to interact with supported Canvas sites hosted on `*.instructure.com`.
 
 Canvas Switcher uses the information it accesses solely to provide its course overview and navigation features.

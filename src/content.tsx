@@ -81,6 +81,25 @@ chrome.runtime.onMessage.addListener(
       return;
     }
 
+    if (message.type === "CHECK_CANVAS_SESSION") {
+      void fetchCanvasData("/api/v1/users/self").then((result) => {
+        if (result.success) {
+          sendResponse({ authenticated: true });
+          return;
+        }
+
+        const error = result.error ?? "";
+        if (/UNAUTHENTICATED|HTTP_401|HTTP_403|HTTP_404/.test(error)) {
+          sendResponse({ authenticated: false });
+          return;
+        }
+
+        sendResponse({ authenticated: null });
+      });
+
+      return true;
+    }
+
     // ==========================================
     // GET COURSES
     // ==========================================

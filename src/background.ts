@@ -19,6 +19,28 @@ chrome.runtime.onInstalled.addListener(() => {
   });
 });
 
+const pendingCanvasSessionChecks = new Set<number>();
+
+chrome.tabs.onUpdated.addListener((tabId, changeInfo) => {
+  if (changeInfo.status !== "complete" || !pendingCanvasSessionChecks.has(tabId)) {
+    return;
+  }
+
+  pendingCanvasSessionChecks.delete(tabId);
+  chrome.tabs.sendMessage(tabId, { type: "CHECK_CANVAS_SESSION" }, (result) => {
+    if (chrome.runtime.lastError || typeof result?.authenticated !== "boolean") {
+      return;
+    }
+
+    if (result.authenticated) return;
+
+    chrome.storage.session.remove("canvasSwitcherCache");
+    chrome.runtime.sendMessage({ type: "CANVAS_SESSION_EXPIRED" }, () => {
+      void chrome.runtime.lastError;
+    });
+  });
+});
+
 // CANVAS TAB HELPERS
 function getCanvasTabs(): Promise<chrome.tabs.Tab[]> {
   return new Promise((resolve) => {
@@ -170,25 +192,35 @@ chrome.runtime.onMessage.addListener(
         return;
       }
 
-      chrome.tabs.query(
-        { active: true, currentWindow: true },
-        (tabs) => {
-          const activeTab = tabs[0];
+      void getCanvasTabs().then((canvasTabs) => {
+          const activeTab = canvasTabs[0];
 
-          if (!activeTab?.id) {
+          if (!activeTab?.id || !activeTab.url) {
             sendResponse({
               success: false,
-              error: "Unable to find the active browser tab.",
+              error: "Unable to find an open Canvas tab.",
             });
 
             return;
           }
 
+          const requestedURL = new URL(message.url as string);
+          const currentCanvasURL = new URL(activeTab.url);
+          const targetURL = requestedURL.hostname.endsWith(".instructure.com")
+            ? new URL(
+                `${requestedURL.pathname}${requestedURL.search}${requestedURL.hash}`,
+                currentCanvasURL.origin,
+              ).toString()
+            : requestedURL.toString();
+
+          pendingCanvasSessionChecks.add(activeTab.id);
+
           chrome.tabs.update(
             activeTab.id,
-            { url: message.url },
+            { url: targetURL },
             (updatedTab) => {
               if (chrome.runtime.lastError || !updatedTab?.id) {
+                pendingCanvasSessionChecks.delete(activeTab.id!);
                 sendResponse({
                   success: false,
                   error:
@@ -205,8 +237,7 @@ chrome.runtime.onMessage.addListener(
               });
             },
           );
-        },
-      );
+        });
 
       return true;
     }
