@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import HomePage from "./pages/HomePage";
+import AllCoursesPage from "./pages/AllCoursesPage";
 import logo from "./assets/logo.png";
 import StartterPage from "./components/StartterPage";
 import LoadingPage from "./components/LoadingPage";
@@ -49,7 +50,9 @@ interface PanelCache {
   courseData: Record<number, CourseContentData>;
   expandedCourseIds: number[];
   expandedSections: string[];
+  expandedModulesByCourse: Record<number, number[]>;
   scrollPosition: number;
+  currentPage: "home" | "allCourses";
   savedAt: number;
 }
 
@@ -85,7 +88,9 @@ export default function App() {
 
   const [expandedCourseIds, setExpandedCourseIds] = useState<number[]>([]);
   const [expandedSections, setExpandedSections] = useState<string[]>([]);
+  const [expandedModulesByCourse, setExpandedModulesByCourse] = useState<Record<number, number[]>>({});
   const [scrollPosition, setScrollPosition] = useState(0);
+  const [currentPage, setCurrentPage] = useState<"home" | "allCourses">("home");
 
   const [loadProgress, setLoadProgress] = useState(0);
   const [loadMessage, setLoadMessage] = useState(
@@ -107,7 +112,9 @@ export default function App() {
       courseData,
       expandedCourseIds,
       expandedSections,
+      expandedModulesByCourse,
       scrollPosition,
+      currentPage,
       savedAt: Date.now(),
     };
 
@@ -118,7 +125,9 @@ export default function App() {
     courseData,
     expandedCourseIds,
     expandedSections,
+    expandedModulesByCourse,
     scrollPosition,
+    currentPage,
   ]);
 
   const checkCanvasSession = useCallback(async () => {
@@ -304,7 +313,9 @@ export default function App() {
           setCourseData(cache.courseData ?? {});
           setExpandedCourseIds(cache.expandedCourseIds ?? []);
           setExpandedSections(cache.expandedSections ?? []);
+          setExpandedModulesByCourse(cache.expandedModulesByCourse ?? {});
           setScrollPosition(cache.scrollPosition ?? 0);
+          setCurrentPage(cache.currentPage ?? "home");
 
           setAppState("authenticated");
           setLoadProgress(100);
@@ -328,7 +339,9 @@ export default function App() {
     setNavigationError(false);
     setExpandedCourseIds([]);
     setExpandedSections([]);
+    setExpandedModulesByCourse({});
     setScrollPosition(0);
+    setCurrentPage("home");
     window.scrollTo(0, 0);
     void chrome.storage.session.remove(CACHE_KEY);
     setAppState("loading");
@@ -347,7 +360,9 @@ export default function App() {
       setCourseData({});
       setExpandedCourseIds([]);
       setExpandedSections([]);
+      setExpandedModulesByCourse({});
       setScrollPosition(0);
+      setCurrentPage("home");
       window.scrollTo(0, 0);
       void chrome.storage.session.remove(CACHE_KEY);
     };
@@ -384,6 +399,18 @@ export default function App() {
         ? current.filter((item) => item !== sectionKey)
         : [...current, sectionKey],
     );
+  };
+
+  const toggleModule = (courseId: number, moduleId: number) => {
+    setExpandedModulesByCourse((current) => {
+      const expandedModuleIds = current[courseId] ?? [];
+      return {
+        ...current,
+        [courseId]: expandedModuleIds.includes(moduleId)
+          ? expandedModuleIds.filter((id) => id !== moduleId)
+          : [...expandedModuleIds, moduleId],
+      };
+    });
   };
 
   const handleNavigationFailure = () => {
@@ -439,18 +466,37 @@ export default function App() {
         />
       ) : null}
 
-      {!showTerms && appState === "authenticated" && !navigationError && (
+      {!showTerms && appState === "authenticated" && !navigationError && currentPage === "home" && (
         <HomePage
           courses={courses}
           courseData={courseData}
           expandedCourseIds={expandedCourseIds}
           expandedSections={expandedSections}
+          expandedModulesByCourse={expandedModulesByCourse}
           scrollPosition={scrollPosition}
           onToggleCourse={toggleCourse}
           onToggleSection={toggleSection}
+          onToggleModule={toggleModule}
           onScrollPositionChange={setScrollPosition}
+          onViewAllCourses={() => setCurrentPage("allCourses")}
           onNavigationFailure={handleNavigationFailure}
           onNavigationRecovery={handleNavigationRecovery}
+        />
+      )}
+
+      {!showTerms && appState === "authenticated" && !navigationError && currentPage === "allCourses" && (
+        <AllCoursesPage
+          courses={courses}
+          courseData={courseData}
+          expandedCourseIds={expandedCourseIds}
+          expandedSections={expandedSections}
+          expandedModulesByCourse={expandedModulesByCourse}
+          onToggleCourse={toggleCourse}
+          onToggleSection={toggleSection}
+          onToggleModule={toggleModule}
+          onNavigationFailure={handleNavigationFailure}
+          onNavigationRecovery={handleNavigationRecovery}
+          onBackToHome={() => setCurrentPage("home")}
         />
       )}
 

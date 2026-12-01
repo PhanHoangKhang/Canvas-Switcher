@@ -1,4 +1,3 @@
-import { useState } from "react";
 import {
   ChevronDown,
   ClipboardList,
@@ -16,6 +15,8 @@ interface Props {
   course: Course;
   modules: CourseModule[];
   error?: string;
+  expandedModuleIds: number[];
+  onToggleModule: (moduleId: number) => void;
 }
 
 function ContentIcon({ type }: { type: string }) {
@@ -63,9 +64,9 @@ export default function ModulePage({
   course,
   modules,
   error,
+  expandedModuleIds,
+  onToggleModule,
 }: Props) {
-  const [expandedModuleIds, setExpandedModuleIds] = useState<number[]>([]);
-
   return (
     <div className="space-y-2 px-2 pb-3 pt-1">
       {error && (
@@ -96,13 +97,7 @@ export default function ModulePage({
                   type="button"
                   aria-expanded={isExpanded}
                   aria-controls={panelId}
-                  onClick={() =>
-                    setExpandedModuleIds((current) =>
-                      isExpanded
-                        ? current.filter((id) => id !== module.id)
-                        : [...current, module.id],
-                    )
-                  }
+                  onClick={() => onToggleModule(module.id)}
                   className="flex w-full items-center gap-3 p-3 text-left transition-colors hover:bg-surface-hover"
                 >
                   <Folder size={18} className="shrink-0 text-accent" />
