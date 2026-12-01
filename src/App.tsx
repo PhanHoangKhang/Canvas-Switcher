@@ -47,6 +47,7 @@ type LoadTask =
 
 interface PanelCache {
   courses: Course[];
+  allCourses: Course[];
   courseData: Record<number, CourseContentData>;
   expandedCourseIds: number[];
   expandedSections: string[];
@@ -82,6 +83,7 @@ export default function App() {
   const [appState, setAppState] = useState<AppState>("loading");
 
   const [courses, setCourses] = useState<Course[]>([]);
+  const [allCourses, setAllCourses] = useState<Course[]>([]);
   const [courseData, setCourseData] = useState<
     Record<number, CourseContentData>
   >({});
@@ -109,6 +111,7 @@ export default function App() {
 
     const cache: PanelCache = {
       courses,
+      allCourses,
       courseData,
       expandedCourseIds,
       expandedSections,
@@ -122,6 +125,7 @@ export default function App() {
   }, [
     appState,
     courses,
+    allCourses,
     courseData,
     expandedCourseIds,
     expandedSections,
@@ -137,6 +141,11 @@ export default function App() {
 
     try {
       const canvasCourses = await getCourses();
+      const mappedAllCourses: Course[] = canvasCourses.map((course) => ({
+        id: course.id,
+        name: course.name,
+        code: course.course_code,
+      }));
 
       const now = new Date();
 
@@ -160,10 +169,11 @@ export default function App() {
         code: course.course_code,
       }));
 
+      setAllCourses(mappedAllCourses);
       setCourses(mappedCourses);
 
       const initialData = Object.fromEntries(
-        mappedCourses.map((course) => [
+        mappedAllCourses.map((course) => [
           course.id,
           emptyCourseData(),
         ]),
@@ -173,7 +183,7 @@ export default function App() {
 
       const tasks: LoadTask[] = [];
 
-      mappedCourses.forEach((course) => {
+      mappedAllCourses.forEach((course) => {
         tasks.push(
           {
             courseId: course.id,
@@ -308,8 +318,13 @@ export default function App() {
         const result = await chrome.storage.session.get(CACHE_KEY);
         const cache = result[CACHE_KEY] as PanelCache | undefined;
 
-        if (cache && Array.isArray(cache.courses)) {
+        if (
+          cache &&
+          Array.isArray(cache.courses) &&
+          Array.isArray(cache.allCourses)
+        ) {
           setCourses(cache.courses);
+          setAllCourses(cache.allCourses);
           setCourseData(cache.courseData ?? {});
           setExpandedCourseIds(cache.expandedCourseIds ?? []);
           setExpandedSections(cache.expandedSections ?? []);
@@ -337,6 +352,9 @@ export default function App() {
   const refreshCanvasSession = useCallback(() => {
     setIsChecking(true);
     setNavigationError(false);
+    setAllCourses([]);
+    setCourses([]);
+    setCourseData({});
     setExpandedCourseIds([]);
     setExpandedSections([]);
     setExpandedModulesByCourse({});
@@ -357,6 +375,7 @@ export default function App() {
       setNavigationError(true);
       setAppState("login");
       setCourses([]);
+      setAllCourses([]);
       setCourseData({});
       setExpandedCourseIds([]);
       setExpandedSections([]);
@@ -486,7 +505,7 @@ export default function App() {
 
       {!showTerms && appState === "authenticated" && !navigationError && currentPage === "allCourses" && (
         <AllCoursesPage
-          courses={courses}
+          courses={allCourses}
           courseData={courseData}
           expandedCourseIds={expandedCourseIds}
           expandedSections={expandedSections}
