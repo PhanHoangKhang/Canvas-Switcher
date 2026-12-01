@@ -194,52 +194,51 @@ chrome.runtime.onMessage.addListener(
         return;
       }
 
-      void getCanvasTabs().then((canvasTabs) => {
-          const activeTab = canvasTabs[0];
-
-          if (!activeTab?.id || !activeTab.url) {
+      chrome.tabs.query(
+        { active: true, currentWindow: true },
+        (tabs) => {
+          if (chrome.runtime.lastError) {
             sendResponse({
               success: false,
-              error: "Unable to find an open Canvas tab.",
+              error: chrome.runtime.lastError.message,
             });
+            return;
+          }
 
+          const activeTab = tabs[0];
+          if (!activeTab?.id) {
+            sendResponse({
+              success: false,
+              error: "Unable to find the current browser tab.",
+            });
             return;
           }
 
           const requestedURL = new URL(message.url as string);
-          const currentCanvasURL = new URL(activeTab.url);
-          const targetURL = requestedURL.hostname.endsWith(".instructure.com")
+          const currentURL = activeTab.url ? new URL(activeTab.url) : null;
+          const targetURL = currentURL?.hostname.endsWith(".instructure.com")
             ? new URL(
                 `${requestedURL.pathname}${requestedURL.search}${requestedURL.hash}`,
-                currentCanvasURL.origin,
+                currentURL.origin,
               ).toString()
             : requestedURL.toString();
 
           pendingCanvasSessionChecks.add(activeTab.id);
-
-          chrome.tabs.update(
-            activeTab.id,
-            { url: targetURL },
-            (updatedTab) => {
-              if (chrome.runtime.lastError || !updatedTab?.id) {
-                pendingCanvasSessionChecks.delete(activeTab.id!);
-                sendResponse({
-                  success: false,
-                  error:
-                    chrome.runtime.lastError?.message ??
-                    "Navigation failed.",
-                });
-
-                return;
-              }
-
+          chrome.tabs.update(activeTab.id, { url: targetURL }, (updatedTab) => {
+            if (chrome.runtime.lastError || !updatedTab?.id) {
+              pendingCanvasSessionChecks.delete(activeTab.id!);
               sendResponse({
-                success: true,
-                tabId: updatedTab.id,
+                success: false,
+                error:
+                  chrome.runtime.lastError?.message ?? "Navigation failed.",
               });
-            },
-          );
-        });
+              return;
+            }
+
+            sendResponse({ success: true, tabId: updatedTab.id });
+          });
+        },
+      );
 
       return true;
     }
