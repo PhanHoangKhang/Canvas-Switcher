@@ -6,7 +6,8 @@
   "description": "Navigate Canvas courses and resources faster.",
   "permissions": [
     "sidePanel",
-    "activeTab"
+    "activeTab",
+    "storage"
   ],
   "host_permissions": [
     "https://*.instructure.com/*"
