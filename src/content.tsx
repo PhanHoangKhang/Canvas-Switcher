@@ -113,7 +113,11 @@ chrome.runtime.onMessage.addListener(
         return;
       }
 
-      fetchCanvasData("/api/v1/courses?per_page=100")
+      const coursesEndpoint = message.includeCompleted
+        ? "/api/v1/courses?state[]=available&state[]=completed&per_page=100"
+        : "/api/v1/courses?per_page=100";
+
+      fetchCanvasData(coursesEndpoint)
         .then((result) => {
           if (!result.success) {
             sendResponse(result);

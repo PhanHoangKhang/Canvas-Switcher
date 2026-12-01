@@ -1,9 +1,9 @@
 import type { CanvasCourse } from "../types/course";
 
-export async function getCourses(): Promise<CanvasCourse[]> {
+async function requestCourses(includeCompleted: boolean): Promise<CanvasCourse[]> {
   return new Promise((resolve, reject) => {
     chrome.runtime.sendMessage(
-      { type: "GET_COURSES" },
+      { type: "GET_COURSES", includeCompleted },
       (response) => {
         if (chrome.runtime.lastError) {
           reject(new Error(chrome.runtime.lastError.message));
@@ -19,4 +19,12 @@ export async function getCourses(): Promise<CanvasCourse[]> {
       },
     );
   });
+}
+
+export function getCourses(): Promise<CanvasCourse[]> {
+  return requestCourses(false);
+}
+
+export function getAllCourses(): Promise<CanvasCourse[]> {
+  return requestCourses(true);
 }

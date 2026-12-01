@@ -9,7 +9,7 @@ import LoadingPage from "./components/LoadingPage";
 import RefreshButton from "./components/RefreshButton";
 import TermsPage from "./pages/TermsPage";
 
-import { getCourses } from "./services/courseService";
+import { getAllCourses, getCourses } from "./services/courseService";
 import {
   getCourseAnnouncements,
   getCourseAssignments,
@@ -47,7 +47,8 @@ type LoadTask =
 
 interface PanelCache {
   courses: Course[];
-  allCourses: Course[];
+  allCourses?: Course[];
+  allCoursesLoaded?: boolean;
   courseData: Record<number, CourseContentData>;
   expandedCourseIds: number[];
   expandedSections: string[];
@@ -69,6 +70,53 @@ function emptyCourseData(): CourseContentData {
   };
 }
 
+async function loadCourseData(
+  courses: Course[],
+  onProgress?: (completed: number, total: number) => void,
+): Promise<Record<number, CourseContentData>> {
+  const dataByCourse = Object.fromEntries(
+    courses.map((course) => [course.id, emptyCourseData()]),
+  ) as Record<number, CourseContentData>;
+
+  const tasks: LoadTask[] = [];
+  courses.forEach((course) => {
+    tasks.push(
+      { courseId: course.id, key: "modules", load: () => getCourseModules(course.id) },
+      { courseId: course.id, key: "assignments", load: () => getCourseAssignments(course.id) },
+      { courseId: course.id, key: "announcements", load: () => getCourseAnnouncements(course.id) },
+    );
+  });
+
+  let nextTaskIndex = 0;
+  let completedTasks = 0;
+  const runWorker = async () => {
+    while (nextTaskIndex < tasks.length) {
+      const task = tasks[nextTaskIndex++];
+      const courseData = dataByCourse[task.courseId];
+
+      try {
+        const value = await task.load();
+        if (task.key === "modules") courseData.modules = value as CourseModule[];
+        if (task.key === "assignments") courseData.assignments = value as CourseAssignment[];
+        if (task.key === "announcements") courseData.announcements = value as CourseAnnouncement[];
+      } catch (error) {
+        courseData.errors[task.key] = error instanceof Error
+          ? error.message
+          : `Failed to load ${task.key}`;
+      } finally {
+        completedTasks += 1;
+        onProgress?.(completedTasks, tasks.length);
+      }
+    }
+  };
+
+  await Promise.all(
+    Array.from({ length: Math.min(4, tasks.length) }, () => runWorker()),
+  );
+
+  return dataByCourse;
+}
+
 function getAcceptedTerms(): boolean {
   return (
     localStorage.getItem("canvas-switcher-terms-version") === TERMS_VERSION
@@ -84,6 +132,7 @@ export default function App() {
 
   const [courses, setCourses] = useState<Course[]>([]);
   const [allCourses, setAllCourses] = useState<Course[]>([]);
+  const [allCoursesLoaded, setAllCoursesLoaded] = useState(false);
   const [courseData, setCourseData] = useState<
     Record<number, CourseContentData>
   >({});
@@ -112,6 +161,7 @@ export default function App() {
     const cache: PanelCache = {
       courses,
       allCourses,
+      allCoursesLoaded,
       courseData,
       expandedCourseIds,
       expandedSections,
@@ -126,6 +176,7 @@ export default function App() {
     appState,
     courses,
     allCourses,
+    allCoursesLoaded,
     courseData,
     expandedCourseIds,
     expandedSections,
@@ -141,11 +192,6 @@ export default function App() {
 
     try {
       const canvasCourses = await getCourses();
-      const mappedAllCourses: Course[] = canvasCourses.map((course) => ({
-        id: course.id,
-        name: course.name,
-        code: course.course_code,
-      }));
 
       const now = new Date();
 
@@ -169,132 +215,27 @@ export default function App() {
         code: course.course_code,
       }));
 
-      setAllCourses(mappedAllCourses);
+      setAllCourses([]);
+      setAllCoursesLoaded(false);
       setCourses(mappedCourses);
 
       const initialData = Object.fromEntries(
-        mappedAllCourses.map((course) => [
+        mappedCourses.map((course) => [
           course.id,
           emptyCourseData(),
         ]),
       ) as Record<number, CourseContentData>;
 
       setCourseData(initialData);
-
-      const tasks: LoadTask[] = [];
-
-      mappedAllCourses.forEach((course) => {
-        tasks.push(
-          {
-            courseId: course.id,
-            key: "modules",
-            load: () => getCourseModules(course.id),
-          },
-          {
-            courseId: course.id,
-            key: "assignments",
-            load: () => getCourseAssignments(course.id),
-          },
-          {
-            courseId: course.id,
-            key: "announcements",
-            load: () => getCourseAnnouncements(course.id),
-          },
+      const loadedData = await loadCourseData(mappedCourses, (completed, total) => {
+        setLoadProgress(total === 0 ? 100 : Math.round((completed / total) * 100));
+        setLoadMessage(
+          total === 0
+            ? "No active courses to load."
+            : `Loaded ${completed} of ${total} active course data sets...`,
         );
       });
-
-      const totalSteps = tasks.length + 1;
-
-      setLoadProgress(Math.round((1 / totalSteps) * 100));
-
-      setLoadMessage(
-        tasks.length > 0
-          ? `Loaded courses. Preparing ${tasks.length} course data sets...`
-          : "No active courses to load.",
-      );
-
-      let nextTaskIndex = 0;
-      let completedTasks = 0;
-
-      const runWorker = async () => {
-        while (nextTaskIndex < tasks.length) {
-          const task = tasks[nextTaskIndex++];
-
-          try {
-            const value = await task.load();
-
-            setCourseData((current) => {
-              const data =
-                current[task.courseId] ?? emptyCourseData();
-
-              const updated: CourseContentData = {
-                ...data,
-                errors: { ...data.errors },
-              };
-
-              if (task.key === "modules") {
-                updated.modules = value as CourseModule[];
-              }
-
-              if (task.key === "assignments") {
-                updated.assignments = value as CourseAssignment[];
-              }
-
-              if (task.key === "announcements") {
-                updated.announcements =
-                  value as CourseAnnouncement[];
-              }
-
-              delete updated.errors[task.key];
-
-              return {
-                ...current,
-                [task.courseId]: updated,
-              };
-            });
-          } catch (error) {
-            const message =
-              error instanceof Error
-                ? error.message
-                : `Failed to load ${task.key}`;
-
-            setCourseData((current) => {
-              const data =
-                current[task.courseId] ?? emptyCourseData();
-
-              return {
-                ...current,
-                [task.courseId]: {
-                  ...data,
-                  errors: {
-                    ...data.errors,
-                    [task.key]: message,
-                  },
-                },
-              };
-            });
-          } finally {
-            completedTasks += 1;
-
-            setLoadProgress(
-              Math.round(
-                ((completedTasks + 1) / totalSteps) * 100,
-              ),
-            );
-
-            setLoadMessage(
-              `Loaded ${completedTasks} of ${tasks.length} course data sets...`,
-            );
-          }
-        }
-      };
-
-      await Promise.all(
-        Array.from(
-          { length: Math.min(4, tasks.length) },
-          () => runWorker(),
-        ),
-      );
+      setCourseData(loadedData);
 
       setLoadProgress(100);
       setLoadMessage("Everything is ready.");
@@ -321,16 +262,22 @@ export default function App() {
         if (
           cache &&
           Array.isArray(cache.courses) &&
-          Array.isArray(cache.allCourses)
+          cache.courseData &&
+          typeof cache.courseData === "object"
         ) {
           setCourses(cache.courses);
-          setAllCourses(cache.allCourses);
+          setAllCourses(cache.allCourses ?? []);
+          setAllCoursesLoaded(cache.allCoursesLoaded === true);
           setCourseData(cache.courseData ?? {});
           setExpandedCourseIds(cache.expandedCourseIds ?? []);
           setExpandedSections(cache.expandedSections ?? []);
           setExpandedModulesByCourse(cache.expandedModulesByCourse ?? {});
           setScrollPosition(cache.scrollPosition ?? 0);
-          setCurrentPage(cache.currentPage ?? "home");
+          setCurrentPage(
+            cache.allCoursesLoaded === true
+              ? cache.currentPage ?? "home"
+              : "home",
+          );
 
           setAppState("authenticated");
           setLoadProgress(100);
@@ -353,6 +300,7 @@ export default function App() {
     setIsChecking(true);
     setNavigationError(false);
     setAllCourses([]);
+    setAllCoursesLoaded(false);
     setCourses([]);
     setCourseData({});
     setExpandedCourseIds([]);
@@ -368,6 +316,52 @@ export default function App() {
     void checkCanvasSession();
   }, [checkCanvasSession]);
 
+  const handleViewAllCourses = useCallback(async () => {
+    if (allCoursesLoaded) {
+      setCurrentPage("allCourses");
+      return;
+    }
+
+    setAppState("loading");
+    setLoadProgress(0);
+    setLoadMessage("Loading all Canvas courses...");
+    setIsChecking(true);
+
+    try {
+      const canvasCourses = await getAllCourses();
+      const mappedAllCourses: Course[] = canvasCourses.map((course) => ({
+        id: course.id,
+        name: course.name,
+        code: course.course_code,
+      }));
+      setAllCourses(mappedAllCourses);
+
+      const coursesNeedingDetails = mappedAllCourses.filter(
+        (course) => !courseData[course.id],
+      );
+      const allCourseData = await loadCourseData(
+        coursesNeedingDetails,
+        (completed, total) => {
+          setLoadProgress(total === 0 ? 100 : Math.round((completed / total) * 100));
+          setLoadMessage(
+            total === 0
+              ? "All course details are ready."
+              : `Loading course details: ${completed} of ${total}...`,
+          );
+        },
+      );
+
+      setCourseData((current) => ({ ...current, ...allCourseData }));
+      setAllCoursesLoaded(true);
+      setCurrentPage("allCourses");
+      setAppState("authenticated");
+    } catch {
+      setAppState("login");
+    } finally {
+      setIsChecking(false);
+    }
+  }, [allCoursesLoaded, courseData]);
+
   useEffect(() => {
     const handleCanvasSessionExpired = (message: { type?: string }) => {
       if (message.type !== "CANVAS_SESSION_EXPIRED") return;
@@ -376,6 +370,7 @@ export default function App() {
       setAppState("login");
       setCourses([]);
       setAllCourses([]);
+      setAllCoursesLoaded(false);
       setCourseData({});
       setExpandedCourseIds([]);
       setExpandedSections([]);
@@ -497,7 +492,7 @@ export default function App() {
           onToggleSection={toggleSection}
           onToggleModule={toggleModule}
           onScrollPositionChange={setScrollPosition}
-          onViewAllCourses={() => setCurrentPage("allCourses")}
+          onViewAllCourses={handleViewAllCourses}
           onNavigationFailure={handleNavigationFailure}
           onNavigationRecovery={handleNavigationRecovery}
         />

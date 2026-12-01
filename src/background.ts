@@ -7,6 +7,7 @@ interface CanvasMessageResponse {
 
 type CanvasMessage = {
   type: "GET_COURSES";
+  includeCompleted?: boolean;
 } | {
   type: "FETCH_CANVAS_API";
   endpoint: string;
@@ -151,6 +152,7 @@ chrome.runtime.onMessage.addListener(
     if (message.type === "GET_COURSES") {
       sendToCanvasWithFallback({
         type: "GET_COURSES",
+        includeCompleted: message.includeCompleted === true,
       }).then(sendResponse);
 
       return true;
