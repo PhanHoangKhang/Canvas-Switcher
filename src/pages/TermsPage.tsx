@@ -15,7 +15,7 @@ export default function TermsPage({
   onClose,
 }: TermsPageProps) {
   return (
-    <main className="mx-auto w-full max-w-2xl px-5 py-8">
+    <main className="mx-auto w-full max-w-2xl px-5 pb-8 pt-24">
       <div className="mb-6 flex items-start justify-between gap-4">
         <div>
           <h1 className="text-2xl font-extrabold">

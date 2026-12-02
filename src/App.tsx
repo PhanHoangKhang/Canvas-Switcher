@@ -3,10 +3,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import HomePage from "./pages/HomePage";
 import AllCoursesPage from "./pages/AllCoursesPage";
-import logo from "./assets/logo.png";
 import StartterPage from "./components/StartterPage";
 import LoadingPage from "./components/LoadingPage";
-import RefreshButton from "./components/RefreshButton";
+import AppHeader from "./components/AppHeader";
 import TermsPage from "./pages/TermsPage";
 
 import { getAllCourses, getCourses } from "./services/courseService";
@@ -449,38 +448,19 @@ export default function App() {
     setNavigationError(false);
   };
 
-  if (
-    hasAcceptedTerms &&
-    appState === "loading" &&
-    !showTerms
-  ) {
-    return (
-      <LoadingPage
-        progress={loadProgress}
-        message={loadMessage}
-      />
-    );
-  }
-
   return (
     <div className="relative min-h-screen bg-background pb-14 text-text-primary">
-      {hasAcceptedTerms && !showTerms && appState === "authenticated" && (
-        <header className="fixed inset-x-0 top-0 z-50 flex h-16 items-center justify-between border-b border-border bg-background/95 px-4 shadow-sm backdrop-blur">
-          <div className="flex min-w-0 items-center gap-3">
-            <img src={logo} alt="" className="h-10 w-10 shrink-0 object-contain" />
-            <div className="min-w-0">
-              <h1 className="truncate text-sm font-bold">Canvas Switcher</h1>
-              <p className="truncate text-xs text-text-secondary">Navigate Canvas faster, one click away.</p>
-            </div>
-          </div>
-          <RefreshButton
-            onClick={refreshCanvasSession}
-            isLoading={isChecking}
-          />
-        </header>
-      )}
+      <AppHeader
+        onRefresh={refreshCanvasSession}
+        isRefreshing={isChecking}
+      />
 
-      {showTerms ? (
+      {hasAcceptedTerms && appState === "loading" && !showTerms ? (
+        <LoadingPage
+          progress={loadProgress}
+          message={loadMessage}
+        />
+      ) : showTerms ? (
         <TermsPage
           isGate={!hasAcceptedTerms}
           checked={termsChecked}
@@ -528,6 +508,7 @@ export default function App() {
         />
       )}
 
+      {!(hasAcceptedTerms && appState === "loading" && !showTerms) && (
       <footer className="fixed inset-x-0 bottom-0 z-40 flex items-center justify-center gap-3 border-t border-border bg-background px-4 py-3 text-xs text-text-secondary shadow-[0_-2px_8px_rgba(0,0,0,0.04)]">
         <span className="text-text-secondary">
           Canvas Switcher
@@ -545,6 +526,7 @@ export default function App() {
           Terms of Use &amp; Privacy
         </button>
       </footer>
+      )}
     </div>
   );
 }

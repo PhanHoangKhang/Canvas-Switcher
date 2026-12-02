@@ -7,7 +7,7 @@ interface StartterPageProps {
 
 export default function StartterPage({ onReload }: StartterPageProps) {
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center px-6 font-[Nunito]">
+    <div className="flex min-h-screen flex-col items-center justify-center px-6 pt-16 font-[Nunito]">
       <p className="text-center text-sm text-text-primary">
         Canvas session not found. Open and sign in to your Canvas site, then refresh.
       </p>
