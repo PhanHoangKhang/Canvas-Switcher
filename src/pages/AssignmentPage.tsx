@@ -11,6 +11,21 @@ interface Props {
   error?: string;
 }
 
+function formatDueDate(dueAt?: string | null) {
+  if (!dueAt) return "No due date";
+
+  const date = new Date(dueAt);
+  if (Number.isNaN(date.getTime())) return "No due date";
+
+  return date.toLocaleString(undefined, {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  });
+}
+
 export default function AssignmentPage({
   course,
   assignments,
@@ -46,13 +61,18 @@ export default function AssignmentPage({
             <button
               key={assignment.id}
               onClick={() => openAssignment(assignment)}
-              className="flex w-full items-center gap-3 p-3 text-left transition hover:bg-surface-hover"
+              className="flex w-full items-start gap-3 p-3 text-left transition hover:bg-surface-hover"
             >
               <ClipboardList size={18} className="shrink-0 text-accent" />
-              <span className="min-w-0 flex-1 truncate text-sm font-medium leading-snug">
-                {assignment.name}
-              </span>
-              <ExternalLink size={15} className="shrink-0 text-text-muted" />
+              <div className="min-w-0 flex-1">
+                <p className="break-words text-sm font-medium leading-snug">
+                  {assignment.name}
+                </p>
+                <p className="mt-1 text-xs text-text-secondary">
+                  Due: {formatDueDate(assignment.due_at)}
+                </p>
+              </div>
+              <ExternalLink size={15} className="mt-0.5 shrink-0 text-text-muted" />
             </button>
           ))}
         </div>

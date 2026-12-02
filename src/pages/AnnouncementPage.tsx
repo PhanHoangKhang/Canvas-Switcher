@@ -64,13 +64,13 @@ export default function AnnouncementPage({
             <button
               key={announcement.id}
               onClick={() => openAnnouncement(announcement)}
-              className="flex w-full items-center gap-3 p-3 text-left transition hover:bg-surface-hover"
+              className="flex w-full items-start gap-3 p-3 text-left transition hover:bg-surface-hover"
             >
               <Megaphone size={18} className="shrink-0 text-accent" />
-              <span className="min-w-0 flex-1 truncate text-sm font-medium leading-snug">
+              <span className="min-w-0 flex-1 break-words text-sm font-medium leading-snug">
                 {announcement.title}
               </span>
-              <ExternalLink size={15} className="shrink-0 text-text-muted" />
+              <ExternalLink size={15} className="mt-0.5 shrink-0 text-text-muted" />
             </button>
           ))}
         </div>
