@@ -1,5 +1,5 @@
 import {
-  ChevronDown,
+  ChevronRight,
   ClipboardList,
   ExternalLink,
   FileText,
@@ -100,14 +100,13 @@ export default function ModulePage({
                   onClick={() => onToggleModule(module.id)}
                   className="flex w-full items-center gap-3 p-3 text-left transition-colors hover:bg-surface-hover"
                 >
-                  <Folder size={18} className="shrink-0 text-accent" />
+                  <ChevronRight
+                    size={18}
+                    className={`shrink-0 text-accent transition-transform ${isExpanded ? "rotate-90" : ""}`}
+                  />
                   <span className="min-w-0 flex-1 text-sm font-semibold leading-snug">
                     {module.name}
                   </span>
-                  <ChevronDown
-                    size={17}
-                    className={`shrink-0 text-text-muted transition-transform ${isExpanded ? "rotate-180" : ""}`}
-                  />
                 </button>
 
                 <div
