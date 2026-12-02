@@ -76,6 +76,16 @@ export default function TermsPage({
           </a>
           .
         </p>
+
+        {!isGate && (
+          <button
+            type="button"
+            onClick={onClose}
+            className="w-full rounded-xl bg-accent px-4 py-3 text-lg font-extrabold text-white transition hover:bg-accent-hover"
+          >
+            I understand
+          </button>
+        )}
       </div>
 
       {isGate ? (
@@ -101,17 +111,7 @@ export default function TermsPage({
             Agree and continue
           </button>
         </div>
-      ) : (
-        <div className="mt-6">
-          <button
-            type="button"
-            onClick={onClose}
-            className="w-full rounded-lg bg-accent px-4 py-3 text-sm font-bold text-white transition hover:bg-accent-hover"
-          >
-            Back to app
-          </button>
-        </div>
-      )}
+      ) : null}
     </main>
   );
 }

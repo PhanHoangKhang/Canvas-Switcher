@@ -32,7 +32,7 @@ export default function AllCoursesPage({
       <button
         type="button"
         onClick={onBackToHome}
-        className="mb-5 inline-flex items-center gap-2 rounded-lg px-2 py-2 text-sm font-bold text-accent transition hover:bg-surface-hover"
+        className="mb-5 inline-flex items-center gap-2 rounded-lg px-2 py-2 text-sm font-bold text-accent transition hover:underline"
       >
         <ArrowLeft size={17} />
         Back to Home
