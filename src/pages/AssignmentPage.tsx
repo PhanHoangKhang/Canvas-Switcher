@@ -41,7 +41,7 @@ export default function AssignmentPage({
       )}
 
       {!error && assignments.length > 0 && (
-        <div className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-surface">
+        <div className="divide-y divide-border">
           {assignments.map((assignment) => (
             <button
               key={assignment.id}
@@ -49,7 +49,7 @@ export default function AssignmentPage({
               className="flex w-full items-center gap-3 p-3 text-left transition hover:bg-surface-hover"
             >
               <ClipboardList size={18} className="shrink-0 text-accent" />
-              <span className="min-w-0 flex-1 text-sm font-medium leading-snug">
+              <span className="min-w-0 flex-1 truncate text-sm font-medium leading-snug">
                 {assignment.name}
               </span>
               <ExternalLink size={15} className="shrink-0 text-text-muted" />
