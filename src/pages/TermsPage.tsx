@@ -17,72 +17,62 @@ export default function TermsPage({
   return (
     <main className="mx-auto w-full max-w-2xl px-5 pb-8 pt-24">
       <div className="mb-6">
-        <h1 className="text-2xl font-extrabold">
-          Terms of Use &amp; Privacy
-        </h1>
+        <h1 className="text-2xl font-extrabold">Terms of Use &amp; Privacy</h1>
         <p className="mt-1 text-sm text-text-primary">
           Last updated: 1 December 2026
         </p>
       </div>
 
-      {isGate && (
-        <p className="mb-5 rounded-md border border-accent/30 bg-surface p-4 text-sm leading-6 text-text-primary">
-          Here are a few things to know before using Canvas Switcher.
-        </p>
-      )}
-
       <div className="space-y-5 rounded-lg border border-border bg-surface p-5 text-sm leading-6 text-text-primary">
+        {isGate && (
+          <p className="font-extrabold">
+            Before using Canvas Switcher:
+          </p>
+        )}
+
         <section>
-          <h2 className="mb-1 font-extrabold">
-            1. What it does
-          </h2>
+          <h2 className="mb-1 font-extrabold">1. What it does</h2>
           <p>
-            Canvas Switcher makes it easier to access your
-            courses, assignments, modules and announcements.
+            Canvas Switcher makes it easier to access your courses, assignments,
+            modules and announcements.
           </p>
         </section>
 
         <section>
-          <h2 className="mb-1 font-extrabold">
-            2. Your information
-          </h2>
+          <h2 className="mb-1 font-extrabold">2. Your information</h2>
           <p>
-            The extension uses your existing Canvas login.
-            It never asks for or collects your Canvas password.
+            The extension uses your existing Canvas login. It never asks for or
+            collects your Canvas password.
           </p>
         </section>
 
         <section>
-          <h2 className="mb-1 font-extrabold">
-            3. Your privacy
-          </h2>
+          <h2 className="mb-1 font-extrabold">3. Your privacy</h2>
           <p>
-            Course information is temporarily stored in your
-            browser. It is not sent to the developer or shared
-            with third parties. No ads or tracking are used.
+            Course information is temporarily stored in your browser. It is not
+            sent to the developer or shared with third parties. No ads or
+            tracking are used.
           </p>
         </section>
 
         <section>
-          <h2 className="mb-1 font-extrabold">
-            4. Use responsibly
-          </h2>
+          <h2 className="mb-1 font-extrabold">4. Use responsibly</h2>
           <p>
-            Please follow your institution's rules and Canvas
-            terms. Canvas Switcher is an independent project
-            and is not officially affiliated with RMIT or Instructure.
+            Please follow your institution's rules and Canvas terms. Canvas
+            Switcher is an independent project and is not officially affiliated
+            with RMIT or Instructure.
           </p>
         </section>
 
-        <p className="border-t border-border pt-4 text-xs text-text-primary">
-          Questions? Contact us through{" "}
+        <p className="border-t border-border pt-4 text-sm text-text-primary">
+          Need help or have feedback? Visit {" "}
           <a
             className="font-bold text-accent underline"
             href="https://github.com/PhanHoangKhang/Canvas-Switcher/issues"
             target="_blank"
             rel="noreferrer"
           >
-            GitHub
+            GitHub page
           </a>
           .
         </p>
@@ -95,12 +85,10 @@ export default function TermsPage({
               type="checkbox"
               className="mt-1 size-4 accent-accent"
               checked={checked}
-              onChange={(event) =>
-                onCheckedChange(event.target.checked)
-              }
+              onChange={(event) => onCheckedChange(event.target.checked)}
             />
             <span>
-              I have read and agree to the Terms of Use &amp; Privacy.
+              I understand.
             </span>
           </label>
 
