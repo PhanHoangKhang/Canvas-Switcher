@@ -2,8 +2,8 @@
 {
   "manifest_version": 3,
   "name": "Canvas Switcher",
-  "version": "0.1.0",
-  "description": "Navigate Canvas faster.",
+  "version": "0.2.0",
+  "description": "Navigate Canvas faster with quick access to courses, modules, and learning materials.",
   "permissions": [
     "sidePanel",
     "activeTab",

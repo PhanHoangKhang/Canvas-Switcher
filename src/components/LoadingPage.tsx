@@ -8,7 +8,7 @@ export default function LoadingPage({ progress, message }: Props) {
   const clampedProgress = Math.max(0, Math.min(100, progress));
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center px-8 font-[Nunito]">
+    <div className="flex min-h-screen flex-col items-center justify-center px-8 pt-16 font-[Nunito]">
       <div className="w-full max-w-xs">
         <div className="mb-3 flex items-center justify-between text-sm">
           <p className="font-medium text-text-primary">Preparing Canvas</p>
