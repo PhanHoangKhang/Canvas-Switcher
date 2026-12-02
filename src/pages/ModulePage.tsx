@@ -135,7 +135,9 @@ export default function ModulePage({
                             </span>
                             <div className="min-w-0 flex-1">
                               <p className="text-sm leading-snug">{item.title}</p>
-                              <p className="mt-1 text-xs text-text-muted">{item.type}</p>
+                              {item.type.toLowerCase() !== "page" && (
+                                <p className="mt-1 text-xs text-text-muted">{item.type}</p>
+                              )}
                             </div>
                             <ExternalLink size={15} className="shrink-0 text-text-muted" />
                           </button>
