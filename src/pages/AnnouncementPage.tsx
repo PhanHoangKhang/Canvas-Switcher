@@ -59,12 +59,12 @@ export default function AnnouncementPage({
 
       {/* Announcement list */}
       {!error && announcements.length > 0 && (
-        <div className="space-y-3">
+        <div className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-surface">
           {announcements.map((announcement) => (
             <button
               key={announcement.id}
               onClick={() => openAnnouncement(announcement)}
-              className="flex w-full items-center gap-3 rounded-xl border border-border bg-surface p-3 text-left transition hover:bg-surface-hover"
+              className="flex w-full items-center gap-3 p-3 text-left transition hover:bg-surface-hover"
             >
               <Megaphone size={18} className="shrink-0 text-accent" />
               <span className="min-w-0 flex-1 text-sm font-medium leading-snug">
