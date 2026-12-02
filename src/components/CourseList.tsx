@@ -64,7 +64,7 @@ export default function CourseList({
         return (
           <section
             key={course.id}
-            className="overflow-hidden rounded-xl border border-border bg-surface transition-colors hover:border-accent/50"
+            className="overflow-hidden rounded-xl border border-border bg-surface transition-colors"
           >
             <button
               type="button"

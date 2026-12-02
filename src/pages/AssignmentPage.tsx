@@ -41,12 +41,12 @@ export default function AssignmentPage({
       )}
 
       {!error && assignments.length > 0 && (
-        <div className="space-y-3">
+        <div className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-surface">
           {assignments.map((assignment) => (
             <button
               key={assignment.id}
               onClick={() => openAssignment(assignment)}
-              className="flex w-full items-center gap-3 rounded-xl border border-border bg-surface p-3 text-left transition hover:bg-surface-hover"
+              className="flex w-full items-center gap-3 p-3 text-left transition hover:bg-surface-hover"
             >
               <ClipboardList size={18} className="shrink-0 text-accent" />
               <span className="min-w-0 flex-1 text-sm font-medium leading-snug">
