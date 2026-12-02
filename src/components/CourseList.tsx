@@ -1,10 +1,7 @@
 import {
-  BarChart3,
   ChevronDown,
-  ClipboardList,
+  ChevronRight,
   ExternalLink,
-  Layers,
-  Megaphone,
 } from "lucide-react";
 import type { Course } from "../App";
 import type { CourseContentData } from "../services/canvasService";
@@ -26,10 +23,10 @@ export interface CourseListProps {
 }
 
 const destinations = [
-  { label: "Modules", path: "modules", icon: Layers },
-  { label: "Assignments", path: "assignments", icon: ClipboardList },
-  { label: "Announcements", path: "announcements", icon: Megaphone },
-  { label: "Grades", path: "grades", icon: BarChart3 },
+  { label: "Modules", path: "modules" },
+  { label: "Assignments", path: "assignments" },
+  { label: "Announcements", path: "announcements" },
+  { label: "Grades", path: "grades" },
 ] as const;
 
 type ExpandableSection = "modules" | "assignments" | "announcements";
@@ -91,7 +88,7 @@ export default function CourseList({
               <div className="border-t border-border p-2">
                 {destinations
                   .filter(({ path }) => !(course.isFinished && path === "announcements"))
-                  .map(({ label, path, icon: DestinationIcon }) => {
+                  .map(({ label, path }) => {
                   const isExpandable = path !== "grades";
                   const section = isExpandable ? path as ExpandableSection : null;
                   const sectionKey = `${course.id}-${path}`;
@@ -107,14 +104,11 @@ export default function CourseList({
                           onClick={() => section ? onToggleSection(sectionKey) : navigateToCanvas(canvasUrl)}
                           className="flex min-w-0 flex-1 items-center gap-3 rounded-lg p-2 text-left"
                         >
-                          <DestinationIcon size={17} className="shrink-0 text-accent" />
+                          <ChevronRight
+                            size={17}
+                            className={`shrink-0 text-accent transition-transform ${isSectionOpen ? "rotate-90" : ""}`}
+                          />
                           <span className="flex-1 text-sm font-medium">{label}</span>
-                          {isExpandable && (
-                            <ChevronDown
-                              size={16}
-                              className={`text-text-muted transition-transform ${isSectionOpen ? "rotate-180" : ""}`}
-                            />
-                          )}
                         </button>
                         <button
                           type="button"
