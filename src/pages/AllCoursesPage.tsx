@@ -32,7 +32,7 @@ export default function AllCoursesPage({
       <button
         type="button"
         onClick={onBackToHome}
-        className="mb-5 inline-flex items-center gap-2 rounded-lg px-2 py-2 text-sm font-bold text-accent transition hover:underline"
+        className="mb-3 inline-flex items-center gap-2 rounded-lg text-sm font-bold text-accent transition hover:underline"
       >
         <ArrowLeft size={17} />
         Back to Home
@@ -47,15 +47,15 @@ export default function AllCoursesPage({
         </span>
       </div>
 
-      <label className="mb-4 flex items-center gap-2 rounded-xl border border-border bg-surface px-3 py-2.5 focus-within:border-accent">
-        <Search size={17} className="shrink-0 text-text-muted" />
+      <label className="mb-4 flex items-center gap-3 rounded-xl border border-border bg-surface px-4 py-3 focus-within:border-accent">
+        <Search size={19} className="shrink-0 text-text-muted" />
         <input
           type="search"
           value={searchQuery}
           onChange={(event) => setSearchQuery(event.target.value)}
           placeholder="Search by course name or code"
           aria-label="Search courses by name or code"
-          className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-text-muted"
+          className="min-w-0 flex-1 bg-transparent text-base outline-none placeholder:font-[inherit] placeholder:text-text-muted"
         />
       </label>
 
