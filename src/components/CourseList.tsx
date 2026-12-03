@@ -68,7 +68,7 @@ export default function CourseList({
             >
               <div className="min-w-0 flex-1">
                 <p className="text-xs text-text-secondary">{course.code}</p>
-                <p className="mt-1 line-clamp-2 text-sm font-medium leading-snug">
+                <p className="mt-1 line-clamp-2 text-base font-medium leading-snug">
                   {course.name}
                 </p>
               </div>
@@ -88,18 +88,18 @@ export default function CourseList({
 
                   return (
                     <div key={path} className="border-b border-border last:border-b-0">
-                      <div className="flex items-center gap-1 rounded-lg hover:bg-surface-hover">
-                        <span className="min-w-0 flex-1 p-2 text-sm font-medium">{label}</span>
-                        <button
-                          type="button"
-                          onClick={() => navigateToCanvas(canvasUrl)}
-                          title={`Open ${label} in Canvas`}
-                          aria-label={`Open ${label} in Canvas`}
-                          className="mr-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-text-muted transition hover:bg-accent/10 hover:text-accent"
-                        >
+                      <button
+                        type="button"
+                        onClick={() => navigateToCanvas(canvasUrl)}
+                        title={`Open ${label} in Canvas`}
+                        aria-label={`Open ${label} in Canvas`}
+                        className="flex w-full items-center gap-2 rounded-lg p-2 text-left transition-colors hover:bg-surface-hover"
+                      >
+                        <span className="min-w-0 flex-1 text-base font-medium">{label}</span>
+                        <span className="flex h-8 w-8 shrink-0 items-center justify-center text-text-muted">
                           <ExternalLink size={15} />
-                        </button>
-                      </div>
+                        </span>
+                      </button>
 
                       {data && section === "modules" && (
                         <ModulePage
