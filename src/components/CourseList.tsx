@@ -1,8 +1,4 @@
-import {
-  ChevronDown,
-  ChevronRight,
-  ExternalLink,
-} from "lucide-react";
+import { ChevronDown, ExternalLink } from "lucide-react";
 import type { Course } from "../App";
 import type { CourseContentData } from "../services/canvasService";
 import AnnouncementPage from "../pages/AnnouncementPage";
@@ -35,10 +31,8 @@ export default function CourseList({
   courses,
   courseData,
   expandedCourseIds,
-  expandedSections,
   expandedModulesByCourse,
   onToggleCourse,
-  onToggleSection,
   onToggleModule,
   onNavigationFailure,
   onNavigationRecovery,
@@ -89,27 +83,13 @@ export default function CourseList({
                 {destinations
                   .filter(({ path }) => !(course.isFinished && path === "announcements"))
                   .map(({ label, path }) => {
-                  const isExpandable = path !== "grades";
-                  const section = isExpandable ? path as ExpandableSection : null;
-                  const sectionKey = `${course.id}-${path}`;
-                  const isSectionOpen = expandedSections.includes(sectionKey);
+                  const section = path === "grades" ? null : path as ExpandableSection;
                   const canvasUrl = `https://rmit.instructure.com/courses/${course.id}/${path}`;
 
                   return (
                     <div key={path} className="border-b border-border last:border-b-0">
                       <div className="flex items-center gap-1 rounded-lg hover:bg-surface-hover">
-                        <button
-                          type="button"
-                          aria-expanded={isExpandable ? isSectionOpen : undefined}
-                          onClick={() => section ? onToggleSection(sectionKey) : navigateToCanvas(canvasUrl)}
-                          className="flex min-w-0 flex-1 items-center gap-3 rounded-lg p-2 text-left"
-                        >
-                          <ChevronRight
-                            size={17}
-                            className={`shrink-0 text-accent transition-transform ${isSectionOpen ? "rotate-90" : ""}`}
-                          />
-                          <span className="flex-1 text-sm font-medium">{label}</span>
-                        </button>
+                        <span className="min-w-0 flex-1 p-2 text-sm font-medium">{label}</span>
                         <button
                           type="button"
                           onClick={() => navigateToCanvas(canvasUrl)}
@@ -121,7 +101,7 @@ export default function CourseList({
                         </button>
                       </div>
 
-                      {isSectionOpen && data && section === "modules" && (
+                      {data && section === "modules" && (
                         <ModulePage
                           course={course}
                           modules={data.modules}
@@ -130,10 +110,10 @@ export default function CourseList({
                           onToggleModule={(moduleId) => onToggleModule(course.id, moduleId)}
                         />
                       )}
-                      {isSectionOpen && data && section === "assignments" && (
+                      {data && section === "assignments" && (
                         <AssignmentPage course={course} assignments={data.assignments} error={data.errors.assignments} />
                       )}
-                      {isSectionOpen && data && section === "announcements" && (
+                      {data && section === "announcements" && (
                         <AnnouncementPage course={course} announcements={data.announcements} error={data.errors.announcements} />
                       )}
                     </div>
