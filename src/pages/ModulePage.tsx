@@ -104,7 +104,7 @@ export default function ModulePage({
                     size={18}
                     className={`shrink-0 text-accent transition-transform ${isExpanded ? "rotate-90" : ""}`}
                   />
-                  <span className="min-w-0 flex-1 text-sm font-semibold leading-snug">
+                  <span className="min-w-0 flex-1 text-base font-semibold leading-snug">
                     {module.name}
                   </span>
                 </button>

@@ -32,9 +32,8 @@ export default function HomePage({
 
   return (
     <main className="min-h-screen bg-background p-4 pb-20 pt-20">
-      <div className="mb-3 flex items-center justify-between">
-        <h2 className="text-sm font-semibold">Current Courses</h2>
-        <span className="text-xs text-text-muted">{courses.length}</span>
+      <div className="mb-3">
+        <h2 className="text-base font-semibold">Current Courses</h2>
       </div>
 
       {courses.length === 0 ? (
