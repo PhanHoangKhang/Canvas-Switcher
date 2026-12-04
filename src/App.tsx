@@ -54,6 +54,7 @@ interface PanelCache {
   expandedSections: string[];
   expandedModulesByCourse: Record<number, number[]>;
   scrollPosition: number;
+  allCoursesScrollPosition?: number;
   currentPage: "home" | "allCourses";
   savedAt: number;
 }
@@ -141,6 +142,7 @@ export default function App() {
   const [expandedSections, setExpandedSections] = useState<string[]>([]);
   const [expandedModulesByCourse, setExpandedModulesByCourse] = useState<Record<number, number[]>>({});
   const [scrollPosition, setScrollPosition] = useState(0);
+  const [allCoursesScrollPosition, setAllCoursesScrollPosition] = useState(0);
   const [currentPage, setCurrentPage] = useState<"home" | "allCourses">("home");
 
   const [loadProgress, setLoadProgress] = useState(0);
@@ -167,6 +169,7 @@ export default function App() {
       expandedSections,
       expandedModulesByCourse,
       scrollPosition,
+      allCoursesScrollPosition,
       currentPage,
       savedAt: Date.now(),
     };
@@ -182,6 +185,7 @@ export default function App() {
     expandedSections,
     expandedModulesByCourse,
     scrollPosition,
+    allCoursesScrollPosition,
     currentPage,
   ]);
 
@@ -283,6 +287,7 @@ export default function App() {
           setExpandedSections(cache.expandedSections ?? []);
           setExpandedModulesByCourse(cache.expandedModulesByCourse ?? {});
           setScrollPosition(cache.scrollPosition ?? 0);
+          setAllCoursesScrollPosition(cache.allCoursesScrollPosition ?? 0);
           setCurrentPage(
             hasLoadedAllCourses
               ? cache.currentPage ?? "home"
@@ -499,6 +504,8 @@ export default function App() {
           expandedCourseIds={expandedCourseIds}
           expandedSections={expandedSections}
           expandedModulesByCourse={expandedModulesByCourse}
+          scrollPosition={allCoursesScrollPosition}
+          onScrollPositionChange={setAllCoursesScrollPosition}
           onToggleCourse={toggleCourse}
           onToggleSection={toggleSection}
           onToggleModule={toggleModule}

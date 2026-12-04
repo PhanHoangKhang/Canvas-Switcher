@@ -1,16 +1,21 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, Search } from "lucide-react";
 import CourseList, { type CourseListProps } from "../components/CourseList";
 
 interface AllCoursesPageProps extends CourseListProps {
+  scrollPosition: number;
+  onScrollPositionChange: (position: number) => void;
   onBackToHome: () => void;
 }
 
 export default function AllCoursesPage({
+  scrollPosition,
+  onScrollPositionChange,
   onBackToHome,
   ...courseListProps
 }: AllCoursesPageProps) {
   const [searchQuery, setSearchQuery] = useState("");
+  const restoredScroll = useRef(false);
   const { courses } = courseListProps;
 
   const filteredCourses = useMemo(() => {
@@ -24,8 +29,16 @@ export default function AllCoursesPage({
   }, [courses, searchQuery]);
 
   useEffect(() => {
-    window.scrollTo({ top: 0, behavior: "auto" });
-  }, []);
+    if (restoredScroll.current) return;
+    restoredScroll.current = true;
+    window.scrollTo({ top: scrollPosition, behavior: "auto" });
+  }, [scrollPosition]);
+
+  useEffect(() => {
+    const handleScroll = () => onScrollPositionChange(window.scrollY);
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, [onScrollPositionChange]);
 
   return (
     <main className="min-h-screen bg-background p-4 pb-20 pt-20">
